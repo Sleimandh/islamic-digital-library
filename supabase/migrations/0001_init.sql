@@ -3,7 +3,7 @@
 -- شغّل هذا الملف مرة واحدة في Supabase → SQL Editor
 -- =====================================================================
 
-create extension if not exists pg_trgm;
+create extension if not exists pg_trgm with schema extensions;
 
 -- ---------------------------------------------------------------------
 -- تطبيع النص العربي للبحث: حذف التشكيل والتطويل وتوحيد الهمزات والتاء والياء
@@ -387,3 +387,11 @@ insert into public.categories (slug, name, sort_order, description) values
   ('refuting-sects',     'الرد على الفِرَق',  17, 'الرد على الفرق المخالفة وبيان مقالاتها.'),
   ('misc',               'منوعات',            18, 'كتب متنوعة في شتى أبواب المعرفة الإسلامية.')
 on conflict (slug) do update set name = excluded.name, sort_order = excluded.sort_order;
+
+-- صلاحيات الأدوار (الحماية الفعلية عبر سياسات RLS أعلاه)
+grant usage on schema public to anon, authenticated;
+grant select on public.categories, public.authors, public.books, public.book_categories to anon, authenticated;
+grant insert on public.contact_messages to anon, authenticated;
+grant all on public.categories, public.authors, public.books, public.book_categories,
+             public.downloads, public.admins, public.contact_messages to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
