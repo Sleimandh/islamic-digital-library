@@ -2,7 +2,7 @@
 
 موقع مكتبة رقمية عربية متكامل لكتب العلوم الشرعية: تصفح بالتصنيفات، دليل مؤلفين أبجدي، بحث عربي يتجاهل التشكيل، صفحات كتب مع تحميل PDF حقيقي وقارئ أونلاين، ولوحة تحكم آمنة للمشرفين مع رفع فردي وجماعي.
 
-**الموقع المنشور:** https://islamic-digital-library.vercel.app · لوحة التحكم: `/admin`
+**الموقع المنشور:** https://islamic-digital-library-beta.vercel.app · لوحة التحكم: `/admin`
 
 **التقنيات:** Next.js 16 (App Router) + TypeScript · Tailwind CSS 4 · Supabase (قاعدة البيانات والمصادقة) · Cloudflare R2 (تخزين ملفات PDF والأغلفة) · Vercel (الاستضافة).
 
