@@ -1,0 +1,178 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/auth";
+import { deleteObject } from "@/lib/r2";
+import { uniqueSlug } from "@/lib/slug";
+
+export type ActionResult = { ok: boolean; error?: string; id?: string; slug?: string };
+
+function refreshPublic() {
+  revalidatePath("/", "layout");
+}
+
+const s = (v: FormDataEntryValue | null, max = 500) => {
+  const t = String(v ?? "").trim().slice(0, max);
+  return t || null;
+};
+const keyOk = (k: string | null, prefix: string) => (k && new RegExp(`^${prefix}/[\\w\\-./]+$`).test(k) ? k : null);
+
+// ---------------------------------------------------------------- الكتب
+export async function saveBook(form: FormData): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const id = s(form.get("id"), 64);
+  const title = s(form.get("title"), 300);
+  if (!title) return { ok: false, error: "عنوان الكتاب مطلوب" };
+
+  const pagesRaw = Number(form.get("pages"));
+  const categoryIds = form.getAll("categories").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const fileKey = keyOk(s(form.get("file_key")), "books");
+  const coverKey = keyOk(s(form.get("cover_key")), "covers");
+
+  const record = {
+    title,
+    subtitle: s(form.get("subtitle"), 300),
+    author_id: s(form.get("author_id"), 64),
+    description: s(form.get("description"), 20000),
+    pages: Number.isInteger(pagesRaw) && pagesRaw > 0 ? pagesRaw : null,
+    language: s(form.get("language"), 50) || "العربية",
+    publisher: s(form.get("publisher"), 200),
+    edition: s(form.get("edition"), 100),
+    file_key: fileKey,
+    file_size: Number(form.get("file_size")) || null,
+    file_name: s(form.get("file_name"), 300),
+    cover_key: coverKey,
+    is_featured: form.get("is_featured") === "on",
+    is_published: form.get("is_published") === "on",
+  };
+
+  let bookId = id;
+  let slug: string;
+  if (id) {
+    const { data: old } = await db.from("books").select("file_key, cover_key, title, slug").eq("id", id).single();
+    if (!old) return { ok: false, error: "الكتاب غير موجود" };
+    slug = old.title === title ? old.slug : await uniqueSlug(db, "books", title, id);
+    const { error } = await db.from("books").update({ ...record, slug }).eq("id", id);
+    if (error) return { ok: false, error: error.message };
+    if (old.file_key && old.file_key !== fileKey) await deleteObject(old.file_key);
+    if (old.cover_key && old.cover_key !== coverKey) await deleteObject(old.cover_key);
+  } else {
+    slug = await uniqueSlug(db, "books", title);
+    const { data, error } = await db.from("books").insert({ ...record, slug }).select("id").single();
+    if (error) return { ok: false, error: error.message };
+    bookId = data.id;
+  }
+
+  // التصنيفات (يمكن إسناد الكتاب لعدة تصنيفات)
+  await db.from("book_categories").delete().eq("book_id", bookId!);
+  if (categoryIds.length) {
+    const { error } = await db.from("book_categories").insert(categoryIds.map((category_id) => ({ book_id: bookId, category_id })));
+    if (error) return { ok: false, error: error.message };
+  }
+
+  refreshPublic();
+  return { ok: true, id: bookId!, slug };
+}
+
+/** إنشاء كتاب من ملف مرفوع (الرفع الجماعي). */
+export async function createBookFromUpload(input: {
+  title: string; file_key: string; file_size: number; file_name: string; pages: number | null;
+  author_id: string | null; category_ids: number[]; is_published: boolean;
+}): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const title = input.title.trim().slice(0, 300);
+  const fileKey = keyOk(input.file_key, "books");
+  if (!title || !fileKey) return { ok: false, error: "بيانات غير صالحة" };
+  const slug = await uniqueSlug(db, "books", title);
+  const { data, error } = await db.from("books").insert({
+    title, slug, file_key: fileKey, file_size: input.file_size || null, file_name: input.file_name.slice(0, 300),
+    pages: input.pages && input.pages > 0 ? input.pages : null, author_id: input.author_id || null, is_published: input.is_published,
+  }).select("id").single();
+  if (error) return { ok: false, error: error.message };
+  const cats = input.category_ids.filter((n) => Number.isInteger(n) && n > 0);
+  if (cats.length) await db.from("book_categories").insert(cats.map((category_id) => ({ book_id: data.id, category_id })));
+  refreshPublic();
+  return { ok: true, id: data.id, slug };
+}
+
+export async function deleteBook(id: string): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const { data: book } = await db.from("books").select("file_key, cover_key").eq("id", id).single();
+  const { error } = await db.from("books").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  await Promise.all([deleteObject(book?.file_key), deleteObject(book?.cover_key)]);
+  refreshPublic();
+  return { ok: true };
+}
+
+export async function setBookFlag(id: string, flag: "is_featured" | "is_published", value: boolean): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const { error } = await db.from("books").update({ [flag]: value }).eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  revalidatePath("/admin/books");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- المؤلفون
+export async function saveAuthor(form: FormData): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const id = s(form.get("id"), 64);
+  const name = s(form.get("name"), 200);
+  if (!name) return { ok: false, error: "اسم المؤلف مطلوب" };
+  const photoKey = keyOk(s(form.get("photo_key")), "authors");
+  const record = {
+    name,
+    full_name: s(form.get("full_name"), 400),
+    birth_year: s(form.get("birth_year"), 50),
+    death_year: s(form.get("death_year"), 50),
+    bio: s(form.get("bio"), 30000),
+    photo_key: photoKey,
+    is_featured: form.get("is_featured") === "on",
+  };
+  if (id) {
+    const { data: old } = await db.from("authors").select("name, slug, photo_key").eq("id", id).single();
+    if (!old) return { ok: false, error: "المؤلف غير موجود" };
+    const slug = old.name === name ? old.slug : await uniqueSlug(db, "authors", name, id);
+    const { error } = await db.from("authors").update({ ...record, slug }).eq("id", id);
+    if (error) return { ok: false, error: error.message };
+    if (old.photo_key && old.photo_key !== photoKey) await deleteObject(old.photo_key);
+    refreshPublic();
+    return { ok: true, id, slug };
+  }
+  const slug = await uniqueSlug(db, "authors", name);
+  const { data, error } = await db.from("authors").insert({ ...record, slug }).select("id").single();
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true, id: data.id, slug };
+}
+
+/** إضافة مؤلف سريعة من نموذج الكتاب. */
+export async function quickAddAuthor(name: string): Promise<ActionResult> {
+  const fd = new FormData();
+  fd.set("name", name);
+  return saveAuthor(fd);
+}
+
+export async function deleteAuthor(id: string): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const { data: a } = await db.from("authors").select("photo_key").eq("id", id).single();
+  const { error } = await db.from("authors").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  await deleteObject(a?.photo_key);
+  refreshPublic();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- الرسائل
+export async function setMessageRead(id: number, read: boolean) {
+  const { db } = await requireAdmin();
+  await db.from("contact_messages").update({ is_read: read }).eq("id", id);
+  revalidatePath("/admin/messages");
+}
+
+export async function deleteMessage(id: number) {
+  const { db } = await requireAdmin();
+  await db.from("contact_messages").delete().eq("id", id);
+  revalidatePath("/admin/messages");
+}

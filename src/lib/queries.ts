@@ -1,0 +1,206 @@
+import "server-only";
+import { getPublicClient } from "@/lib/supabase/public";
+import type { Author, Book, BookSort, Category } from "@/lib/types";
+
+export const PAGE_SIZE = 24;
+
+export const BOOK_SELECT =
+  "id, slug, title, subtitle, author_id, description, pages, language, publisher, edition, file_key, file_size, file_name, cover_key, is_featured, is_published, download_count, created_at, updated_at, author:authors(id, slug, name), book_categories(category:categories(id, slug, name))";
+
+type RawBook = Omit<Book, "categories" | "author"> & {
+  author: Book["author"] | Book["author"][];
+  book_categories?: { category: Book["categories"][number] | Book["categories"][number][] | null }[];
+};
+
+export function mapBook(raw: RawBook): Book {
+  const { book_categories, author, ...rest } = raw;
+  const categories = (book_categories || [])
+    .flatMap((bc) => (Array.isArray(bc.category) ? bc.category : bc.category ? [bc.category] : []));
+  return {
+    ...rest,
+    author: Array.isArray(author) ? author[0] ?? null : author ?? null,
+    categories,
+  } as Book;
+}
+
+function logError(scope: string, error: unknown) {
+  if (error) console.error(`[queries:${scope}]`, error);
+}
+
+export async function getCategories(): Promise<Category[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  const { data, error } = await db.from("categories").select("*").order("sort_order");
+  logError("categories", error);
+  return (data as Category[]) || [];
+}
+
+export async function getCategoryCounts(): Promise<Record<number, number>> {
+  const db = getPublicClient();
+  if (!db) return {};
+  const { data, error } = await db
+    .from("book_categories")
+    .select("category_id, books!inner(is_published)")
+    .eq("books.is_published", true);
+  logError("categoryCounts", error);
+  const counts: Record<number, number> = {};
+  for (const row of (data as { category_id: number }[]) || []) {
+    counts[row.category_id] = (counts[row.category_id] || 0) + 1;
+  }
+  return counts;
+}
+
+export async function getCategoryBySlug(slug: string): Promise<Category | null> {
+  const db = getPublicClient();
+  if (!db) return null;
+  const { data } = await db.from("categories").select("*").eq("slug", slug).maybeSingle();
+  return (data as Category) || null;
+}
+
+export async function getBooks(opts: {
+  sort?: BookSort;
+  limit?: number;
+  featured?: boolean;
+}): Promise<Book[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  let q = db.from("books").select(BOOK_SELECT).eq("is_published", true);
+  if (opts.featured) q = q.eq("is_featured", true);
+  if (opts.sort === "downloads") q = q.order("download_count", { ascending: false });
+  else if (opts.sort === "title") q = q.order("title");
+  q = q.order("created_at", { ascending: false }).limit(opts.limit ?? PAGE_SIZE);
+  const { data, error } = await q;
+  logError("books", error);
+  return ((data as unknown as RawBook[]) || []).map(mapBook);
+}
+
+export async function getBooksByIds(ids: string[]): Promise<Book[]> {
+  const db = getPublicClient();
+  if (!db || ids.length === 0) return [];
+  const { data, error } = await db.from("books").select(BOOK_SELECT).in("id", ids).eq("is_published", true);
+  logError("booksByIds", error);
+  const books = ((data as unknown as RawBook[]) || []).map(mapBook);
+  const order = new Map(ids.map((id, i) => [id, i]));
+  return books.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+}
+
+/** البحث والتصفية مع ترقيم الصفحات (يعتمد على الدالة search_books في قاعدة البيانات). */
+export async function searchBooks(opts: {
+  q?: string;
+  category?: string | null;
+  authorId?: string | null;
+  sort?: BookSort;
+  page?: number;
+  pageSize?: number;
+}): Promise<{ books: Book[]; total: number }> {
+  const db = getPublicClient();
+  if (!db) return { books: [], total: 0 };
+  const pageSize = opts.pageSize ?? PAGE_SIZE;
+  const page = Math.max(1, opts.page ?? 1);
+  const q = (opts.q || "").trim().slice(0, 200);
+  const { data, error } = await db.rpc("search_books", {
+    q,
+    p_category: opts.category || null,
+    p_author: opts.authorId || null,
+    p_sort: opts.sort || (q ? "relevance" : "newest"),
+    p_limit: pageSize,
+    p_offset: (page - 1) * pageSize,
+  });
+  logError("search", error);
+  const rows = (data as { id: string; total_count: number }[]) || [];
+  if (rows.length === 0) return { books: [], total: 0 };
+  const books = await getBooksByIds(rows.map((r) => r.id));
+  return { books, total: Number(rows[0].total_count) };
+}
+
+export async function getBookBySlug(slug: string): Promise<Book | null> {
+  const db = getPublicClient();
+  if (!db) return null;
+  const { data, error } = await db
+    .from("books")
+    .select(BOOK_SELECT)
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+  logError("bookBySlug", error);
+  return data ? mapBook(data as unknown as RawBook) : null;
+}
+
+export async function getRelatedBooks(book: Book, limit = 6): Promise<Book[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  const catIds = book.categories.map((c) => c.id);
+  const ids = new Set<string>();
+  if (book.author_id) {
+    const { data } = await db
+      .from("books")
+      .select("id")
+      .eq("author_id", book.author_id)
+      .eq("is_published", true)
+      .neq("id", book.id)
+      .order("download_count", { ascending: false })
+      .limit(limit);
+    (data || []).forEach((r) => ids.add(r.id as string));
+  }
+  if (ids.size < limit && catIds.length) {
+    const { data } = await db
+      .from("book_categories")
+      .select("book_id, books!inner(is_published, download_count)")
+      .in("category_id", catIds)
+      .eq("books.is_published", true)
+      .neq("book_id", book.id)
+      .limit(limit * 3);
+    for (const r of (data as { book_id: string }[]) || []) {
+      if (ids.size >= limit) break;
+      ids.add(r.book_id);
+    }
+  }
+  return getBooksByIds([...ids].slice(0, limit));
+}
+
+export async function getAuthors(opts: { letter?: string; featured?: boolean; q?: string; limit?: number; page?: number }) {
+  const db = getPublicClient();
+  if (!db) return { authors: [] as (Author & { book_count: number })[], total: 0 };
+  const pageSize = opts.limit ?? 48;
+  const page = Math.max(1, opts.page ?? 1);
+  let q = db.from("authors").select("*, books(count)", { count: "exact" });
+  if (opts.letter) q = q.eq("first_letter", opts.letter);
+  if (opts.featured) q = q.eq("is_featured", true);
+  if (opts.q) {
+    const { normalizeArabic } = await import("@/lib/arabic");
+    q = q.ilike("name_normalized", `%${normalizeArabic(opts.q).replace(/[%_,()]/g, "")}%`);
+  }
+  const { data, error, count } = await q
+    .order("name")
+    .range((page - 1) * pageSize, page * pageSize - 1);
+  logError("authors", error);
+  const authors = ((data as (Author & { books: { count: number }[] })[]) || []).map(({ books, ...a }) => ({
+    ...a,
+    book_count: books?.[0]?.count ?? 0,
+  }));
+  return { authors, total: count ?? 0 };
+}
+
+export async function getAuthorBySlug(slug: string): Promise<Author | null> {
+  const db = getPublicClient();
+  if (!db) return null;
+  const { data } = await db.from("authors").select("*").eq("slug", slug).maybeSingle();
+  return (data as Author) || null;
+}
+
+export async function getLibraryStats() {
+  const db = getPublicClient();
+  if (!db) return { books: 0, authors: 0 };
+  const [b, a] = await Promise.all([
+    db.from("books").select("id", { count: "exact", head: true }).eq("is_published", true),
+    db.from("authors").select("id", { count: "exact", head: true }),
+  ]);
+  return { books: b.count ?? 0, authors: a.count ?? 0 };
+}
+
+export async function getAuthorOptions(): Promise<{ id: string; slug: string; name: string }[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  const { data } = await db.from("authors").select("id, slug, name").order("name").limit(2000);
+  return (data as { id: string; slug: string; name: string }[]) || [];
+}

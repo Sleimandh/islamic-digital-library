@@ -1,26 +1,88 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-brand-950: #062419;
+  --color-brand-900: #0b3326;
+  --color-brand-800: #0f4332;
+  --color-brand-700: #14563f;
+  --color-brand-600: #1b6b4f;
+  --color-brand-500: #23845f;
+  --color-brand-100: #e3efe9;
+  --color-brand-50: #f1f7f4;
+  --color-gold-700: #8a6a24;
+  --color-gold-600: #a7832f;
+  --color-gold-500: #c19a45;
+  --color-gold-400: #d4b26a;
+  --color-gold-200: #ecdcb4;
+  --color-gold-100: #f5ecd6;
+  --color-paper: #fbf8f1;
+  --color-beige: #f4eee1;
+  --color-ink: #1d2521;
+  --color-muted: #5f6b65;
+
+  --font-sans: var(--font-plex), "Segoe UI", Tahoma, sans-serif;
+  --font-display: var(--font-amiri), "Traditional Arabic", serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+/* زخرفة هندسية خفيفة للخلفيات الداكنة */
+.pattern-bg {
+  background-color: var(--color-brand-900);
+  background-image:
+    radial-gradient(circle at 25% 25%, rgba(193, 154, 69, 0.10) 0 2px, transparent 3px),
+    radial-gradient(circle at 75% 75%, rgba(193, 154, 69, 0.10) 0 2px, transparent 3px),
+    linear-gradient(45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.025) 75%),
+    linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.025) 75%);
+  background-size: 48px 48px, 48px 48px, 48px 48px, 48px 48px;
+}
+
+.ornament-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-gold-500);
+}
+.ornament-divider::before,
+.ornament-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to left, transparent, var(--color-gold-400), transparent);
+}
+
+.prose-ar p {
+  line-height: 2;
+  margin-bottom: 1rem;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold-500);
+  outline-offset: 2px;
 }

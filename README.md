@@ -1,36 +1,112 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# المكتبة الإسلامية الرقمية
 
-## Getting Started
+موقع مكتبة رقمية عربية متكامل لكتب العلوم الشرعية: تصفح بالتصنيفات، دليل مؤلفين أبجدي، بحث عربي يتجاهل التشكيل، صفحات كتب مع تحميل PDF حقيقي وقارئ أونلاين، ولوحة تحكم آمنة للمشرفين مع رفع فردي وجماعي.
 
-First, run the development server:
+**التقنيات:** Next.js 16 (App Router) + TypeScript · Tailwind CSS 4 · Supabase (قاعدة البيانات والمصادقة) · Cloudflare R2 (تخزين ملفات PDF والأغلفة) · Vercel (الاستضافة).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## نظرة على البنية
+
+```
+src/
+  app/
+    (site)/              الصفحات العامة: الرئيسية، التصنيفات، الكتب، المؤلفون، البحث، المفضلة، من نحن، تواصل
+    admin/               لوحة التحكم (محمية): إحصاءات، كتب، رفع جماعي، مؤلفون، رسائل
+    api/download/[id]    تسجيل التحميل ثم التحويل إلى رابط R2 موقّع (attachment)
+    api/read/[id]        رابط R2 موقّع للعرض داخل المتصفح (inline) للقارئ
+    api/admin/upload-url إصدار روابط رفع موقّعة للمشرفين فقط
+    covers/[...key]      تقديم صور الأغلفة من R2 مع تخزين مؤقت طويل في CDN
+    sitemap.ts, robots.ts
+  lib/                   Supabase، R2، الاستعلامات، أدوات العربية
+  proxy.ts               تحديث جلسة Supabase وحماية /admin
+supabase/migrations/0001_init.sql   مخطط قاعدة البيانات الكامل + RLS + البحث + التصنيفات
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### كيف يعمل التحميل
+1. زر «تحميل الكتاب مجاناً» يشير إلى `/api/download/<id>`.
+2. الخادم يزيد عداد التحميل (مع تجاهل الزواحف) ثم يولّد رابطاً موقّعاً من R2 صالحاً لساعة، مع ترويسة `Content-Disposition: attachment` واسم ملف عربي.
+3. المتصفح يحمّل الملف **مباشرة من R2**؛ لذلك لا حدود لحجم الملف من جهة Vercel، وتُدعم آلاف التحميلات المتزامنة.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### كيف يعمل الرفع
+لوحة التحكم تطلب رابط رفع موقّعاً من الخادم (بعد التحقق من صلاحية المشرف)، ثم يرفع المتصفح الملف مباشرة إلى R2 مع شريط تقدّم. مفاتيح R2 لا تصل إلى المتصفح أبداً. الحد الأقصى للملف الواحد ٢ غيغابايت.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### البحث العربي
+الدالة `normalize_ar` في قاعدة البيانات تحذف التشكيل والتطويل وتوحّد (أ إ آ ٱ ← ا)، (ى ئ ← ي)، (ؤ ← و)، (ة ← ه). كل كتاب يُخزَّن له نص بحث مطبَّع يشمل العنوان والمؤلف والتصنيفات والوصف، مع فهرس trigram لسرعة البحث في آلاف الكتب. فيكفي أن يكتب الزائر «رياض الصالحين» ليجد «رِيَاضُ الصَّالِحِينَ».
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## الإعداد خطوة بخطوة
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### ١) Supabase
+1. أنشئ مشروعاً على [supabase.com](https://supabase.com).
+2. افتح **SQL Editor** والصق محتوى `supabase/migrations/0001_init.sql` كاملاً ثم شغّله. سيُنشئ الجداول والفهارس وسياسات الأمان ودوال البحث، ويضيف التصنيفات السبعة عشر.
+3. من **Project Settings → API** انسخ `Project URL` والمفتاح العام `anon` (أو `publishable`).
+4. **أنشئ حساب المشرف:** Authentication → Users → **Add user** (بريد وكلمة مرور، وفعّل Auto Confirm). ثم في SQL Editor:
+   ```sql
+   insert into public.admins (user_id, email)
+   select id, email from auth.users where email = 'admin@example.com';
+   ```
+   كرّر الأمر لكل مشرف إضافي. أي حساب غير مدرج في جدول `admins` لا يستطيع دخول اللوحة ولا التعديل (محمي بسياسات RLS في قاعدة البيانات نفسها).
+5. يُنصح بإيقاف التسجيل العام: Authentication → Sign In / Providers → عطّل **Allow new users to sign up**.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### ٢) Cloudflare R2
+1. في لوحة Cloudflare: **R2 → Create bucket** (مثلاً `islamic-library`). اترك الحاوية **خاصة** (لا تفعّل Public access).
+2. **R2 → Manage API tokens → Create API token** بصلاحية *Object Read & Write* على هذه الحاوية. انسخ `Access Key ID` و`Secret Access Key`، و`Account ID` من صفحة R2.
+3. **إعداد CORS** (ضروري للرفع المباشر من لوحة التحكم): Bucket → Settings → CORS policy:
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://your-domain.com", "http://localhost:3000"],
+       "AllowedMethods": ["GET", "PUT", "HEAD"],
+       "AllowedHeaders": ["content-type"],
+       "ExposeHeaders": ["ETag"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+   أضف أيضاً رابط Vercel الافتراضي (`https://xxx.vercel.app`) إن كنت ستستخدمه.
 
-## Deploy on Vercel
+### ٣) متغيرات البيئة
+انسخ `.env.example` إلى `.env.local` للتطوير المحلي واملأ القيم:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| المتغير | الوصف | سري؟ |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | رابط الموقع النهائي | لا |
+| `NEXT_PUBLIC_SUPABASE_URL` | رابط مشروع Supabase | لا |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | المفتاح العام anon/publishable | لا (محمي بـ RLS) |
+| `R2_ACCOUNT_ID` | معرّف حساب Cloudflare | نعم |
+| `R2_ACCESS_KEY_ID` | مفتاح R2 | **نعم** |
+| `R2_SECRET_ACCESS_KEY` | المفتاح السري لـ R2 | **نعم** |
+| `R2_BUCKET` | اسم الحاوية | لا |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+متغيرات R2 لا تبدأ بـ `NEXT_PUBLIC_`، فلا تصل إلى المتصفح إطلاقاً. لا حاجة لمفتاح `service_role` الخاص بـ Supabase.
+
+### ٤) التشغيل محلياً
+```bash
+npm install
+npm run dev
+# http://localhost:3000        الموقع
+# http://localhost:3000/admin  لوحة التحكم
+```
+
+### ٥) النشر على Vercel
+1. في Vercel: **Add New → Project** واستورد هذا المستودع (يُكتشف Next.js تلقائياً).
+2. أضف متغيرات البيئة السبعة أعلاه في **Settings → Environment Variables**.
+3. انشر. ثم حدّث `NEXT_PUBLIC_SITE_URL` بالنطاق النهائي وأعد النشر، وأضف النطاق إلى CORS في R2.
+
+---
+
+## استخدام لوحة التحكم (`/admin`)
+- **إضافة كتاب:** العنوان، المؤلف (مع إضافة مؤلف جديد سريعاً)، تصنيف أو أكثر، الوصف، عدد الصفحات (يُقدَّر تلقائياً من الملف)، ملف PDF، صورة الغلاف. تُنشأ صفحة الكتاب تلقائياً برابط عربي صديق لمحركات البحث.
+- **رفع جماعي:** اسحب عشرات ملفات PDF دفعة واحدة، حدّد المؤلف والتصنيفات لها جميعاً، وتُرفع ثلاثة ملفات بالتوازي. يمكن حفظها مسودات ثم إكمال بياناتها.
+- **الكتب:** بحث وتصفية بالتصنيف والمؤلف والحالة، وتبديل «مختار/منشور» بنقرة، وتعديل وحذف (يُحذف الملف من R2 أيضاً).
+- **المؤلفون:** إضافة وتعديل الترجمة والصورة وسنوات الولادة والوفاة وتمييز المؤلف في الرئيسية.
+- **الإحصاءات:** إجمالي التحميلات، تحميلات آخر ٧ أيام، رسم يومي لآخر ٣٠ يوماً، والكتب الأكثر تحميلاً.
+- **الرسائل:** رسائل نموذج «تواصل معنا».
+
+## ملاحظات
+- التحديثات من لوحة التحكم تظهر فوراً في الموقع (إعادة توليد الصفحات تلقائياً)، والصفحات العامة مخزّنة مؤقتاً لخمس دقائق لسرعة عالية.
+- المفضلة تُحفظ في `localStorage` على جهاز الزائر دون أي تسجيل.
+- الصفحات تتضمن بيانات منظَّمة (Schema.org: Book, Person, WebSite) ووسوم Open Graph، و`/sitemap.xml` و`/robots.txt` تلقائياً.
+- «مؤلفين» يظهر في موضعه بين التصنيفات لكنه يقود إلى دليل المؤلفين المستقل (`/authors`) وليس تصنيف كتب.
