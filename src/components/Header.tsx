@@ -107,6 +107,7 @@ export function Header({ categories }: { categories: Pick<Category, "slug" | "na
               </Link>
             ))}
             <Link href="/favorites" className="block rounded-md px-3 py-3 font-medium hover:bg-brand-50">المفضلة</Link>
+            <Link href="/suggest" className="block rounded-md px-3 py-3 font-medium hover:bg-brand-50">اقترح كتاباً أو أبلغ عن خطأ</Link>
             <p className="mt-3 px-3 text-sm font-semibold text-gold-700">التصنيفات</p>
             <div className="grid grid-cols-2 gap-1 py-2">
               {categories.map((c) => (

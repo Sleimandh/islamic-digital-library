@@ -8,7 +8,7 @@ import { BookOpenIcon, DownloadIcon } from "@/components/icons";
 import { Breadcrumbs, SectionHeading } from "@/components/ui";
 import { formatDate, formatFileSize, formatNumber } from "@/lib/arabic";
 import { SITE_NAME, SITE_URL } from "@/lib/env";
-import { decodeSlug } from "@/lib/params";
+import { buildHref, decodeSlug } from "@/lib/params";
 import { getBookBySlug, getRelatedBooks } from "@/lib/queries";
 import { authorUrl, bookUrl, coverUrl, downloadUrl } from "@/lib/urls";
 
@@ -99,6 +99,9 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
             <FavoriteButton bookId={book.id} />
             <ShareButton title={book.title} url={url} />
           </div>
+          <Link href={buildHref("/suggest", { type: "error", book: book.title, from: bookUrl(book.slug) })} className="block text-center text-sm text-muted hover:text-brand-700 hover:underline">
+            وجدت خطأً في هذا الكتاب؟ أبلغنا
+          </Link>
         </aside>
 
         <div>

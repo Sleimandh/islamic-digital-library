@@ -28,10 +28,10 @@ export function Logo({ light = false }: { light?: boolean }) {
       <LogoMark />
       <span className="leading-tight">
         <span className={`block font-display text-xl sm:text-2xl font-bold ${light ? "text-white" : "text-brand-900"}`}>
-          المكتبة الإسلامية
+          {SITE_NAME}
         </span>
         <span className={`block text-[11px] tracking-wide ${light ? "text-gold-200" : "text-gold-700"}`}>
-          الرقمية · كتب العلوم الشرعية
+          مكتبة إسلامية رقمية
         </span>
       </span>
     </Link>
