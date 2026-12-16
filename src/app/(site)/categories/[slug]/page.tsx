@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookGrid } from "@/components/BookCard";
+import { CategoryGrid } from "@/components/CategoryGrid";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState, PageHeader, Pagination, SortTabs } from "@/components/ui";
 import { formatNumber } from "@/lib/arabic";
 import { buildHref, pageNum, str } from "@/lib/params";
-import { PAGE_SIZE, getCategories, getCategoryBySlug, searchBooks } from "@/lib/queries";
+import { PAGE_SIZE, getCategoryById, getCategoryBySlug, getCategoryCounts, getSubcategories, searchBooks } from "@/lib/queries";
 import type { BookSort } from "@/lib/types";
 
 
@@ -34,17 +35,33 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
 
   const sort = (SORTS.some((s) => s.value === str(sp, "sort")) ? str(sp, "sort") : "newest") as BookSort;
   const page = pageNum(sp);
-  const { books, total } = await searchBooks({ category: cat.slug, sort, page });
+  const [{ books, total }, subcategories, parent] = await Promise.all([
+    searchBooks({ category: cat.slug, sort, page }),
+    getSubcategories(cat.id),
+    cat.parent_id ? getCategoryById(cat.parent_id) : Promise.resolve(null),
+  ]);
+  const counts = subcategories.length ? await getCategoryCounts() : {};
+  const crumbs = [
+    { href: "/categories", label: "التصنيفات" },
+    ...(parent ? [{ href: `/categories/${parent.slug}`, label: parent.name }] : []),
+    { href: `/categories/${cat.slug}`, label: cat.name },
+  ];
   const href = (p: Record<string, string | number>) => buildHref(`/categories/${cat.slug}`, { sort, page, ...p });
 
   return (
     <>
-      <PageHeader title={cat.name} subtitle={cat.description} breadcrumbs={[{ href: "/categories", label: "التصنيفات" }, { href: `/categories/${cat.slug}`, label: cat.name }]}>
+      <PageHeader title={cat.name} subtitle={cat.description} breadcrumbs={crumbs}>
         <div className="mt-8 max-w-2xl"><SearchBar size="md" category={cat.slug} /></div>
       </PageHeader>
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        {subcategories.length > 0 && (
+          <section className="mb-12">
+            <h2 className="mb-5 font-display text-2xl font-bold text-brand-900">الأقسام</h2>
+            <CategoryGrid categories={subcategories} counts={counts} gridClassName="grid-cols-2 sm:grid-cols-3" />
+          </section>
+        )}
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-muted">{formatNumber(total)} كتاب</p>
+          <p className="text-muted">{subcategories.length > 0 && <span className="font-display font-bold text-brand-900">كل الكتب · </span>}{formatNumber(total)} كتاب</p>
           <SortTabs current={sort} options={SORTS} makeHref={(s) => href({ sort: s, page: 1 })} />
         </div>
         {books.length ? <BookGrid books={books} priorityCount={6} /> : <EmptyState title="لا توجد كتب في هذا التصنيف بعد" />}

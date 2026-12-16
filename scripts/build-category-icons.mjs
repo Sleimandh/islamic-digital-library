@@ -320,6 +320,134 @@ ${facetedStar(18, 13.8)}
 <rect x="29.4" y="38.4" width="5.2" height="6" rx="1" fill="url(#d)"/>
 <circle cx="32" cy="40.8" r=".9" fill="${ENGRAVE}"/><path d="M32 41.4v1.6" stroke="${ENGRAVE}" stroke-width=".7"/>
 <path d="M16 37.6h3.4M24.6 37.6h3.6M36.2 37.6h5.6" stroke="${HI}" stroke-width=".6" opacity=".65"/>`,
+
+  // ——— أقسام «الرد على الفرق» ———
+
+  // الرد على الأشاعرة: كتاب مفتوح يعلوه مثلث القياس الكلامي
+  "refuting-ashairah": `
+<path d="M12 40.6Q21.4 36.8 31 40.4V48Q21.4 44.6 12 48.4Z" fill="url(#g)"/>
+<path d="M52 40.6Q42.6 36.8 33 40.4V48Q42.6 44.6 52 48.4Z" fill="url(#d)"/>
+<path d="M31 40.4h2V48h-2Z" fill="#8a6a24"/>
+<path d="M14.6 42.4q7.4-2.4 14 0M35.4 42.4q7-2.4 14 0M14.6 45q7.4-2.4 14 0M35.4 45q7-2.4 14 0" stroke="${ENGRAVE}" stroke-width=".6" opacity=".45" fill="none"/>
+<path d="M32 13.6 43.4 33.4H20.6Z" fill="none" stroke="url(#g)" stroke-width="2" stroke-linejoin="round"/>
+<path d="M32 19.6v9.8M26.2 30.6 32 26.4l5.8 4.2" stroke="url(#g)" stroke-width="1" fill="none" opacity=".85"/>
+<g fill="url(#g)"><circle cx="32" cy="13.6" r="2.6"/><circle cx="20.6" cy="33.4" r="2.6"/><circle cx="43.4" cy="33.4" r="2.6"/></g>
+<circle cx="32" cy="26.4" r="1.4" fill="#d9b867"/>
+<path d="M13.4 41.2q8-3 16 0" stroke="${HI}" stroke-width=".6" opacity=".7" fill="none"/>`,
+
+  // الرد على الصوفية: مسبحة طويلة بشرّابة
+  "refuting-sufis": (() => {
+    let s = "";
+    const n = 22;
+    for (let k = 0; k < n; k++) {
+      const a = -Math.PI / 2 + (k * 2 * Math.PI) / n;
+      if (Math.abs(a - Math.PI / 2) < 0.2) continue; // فتحة الشرّابة في الأسفل
+      const [x, y] = pt(a, 14.4, 32, 26.6);
+      s += `<circle cx="${x}" cy="${y}" r="2.15" fill="url(#g)"/><circle cx="${r(x - 0.7)}" cy="${r(y - 0.7)}" r=".55" fill="${HI}" opacity=".7"/>`;
+    }
+    s += `<path d="M28.8 41.6h6.4l-1.4-2.4h-3.6Z" fill="url(#g)"/>`;
+    s += `<path d="M30.2 41.6h3.6l1.6 8h-6.8Z" fill="url(#g)"/>`;
+    s += `<path d="M30.8 43v6.2M32 43v6.4M33.2 43v6.2" stroke="${ENGRAVE}" stroke-width=".5" opacity=".5"/>`;
+    s += `<g fill="none" stroke="url(#g)" stroke-width="1.2"><circle cx="32" cy="26.6" r="6.4"/></g>`;
+    s += `<path d="M32 20.8l1.4 4.4h4.4l-3.6 2.7 1.4 4.4-3.6-2.7-3.6 2.7 1.4-4.4-3.6-2.7h4.4Z" fill="url(#g)"/>`;
+    return s;
+  })(),
+
+  // الرد على الإخوان المسلمين: صندوق اقتراع (الحزبية السياسية)
+  "refuting-muslim-brotherhood": `
+<g transform="rotate(-8 32 18)"><rect x="25.4" y="9.4" width="13.2" height="17" rx="1" fill="url(#g)"/>
+<path d="M27.8 13h8.4M27.8 16h8.4M27.8 19h5.4" stroke="${ENGRAVE}" stroke-width=".8" opacity=".5"/>
+<path d="M30.4 22.6l1.6 1.6 3.2-3.6" stroke="${ENGRAVE}" stroke-width="1" fill="none"/></g>
+<path d="M14.6 27.4h34.8l-2.6 6H17.2Z" fill="url(#g)"/>
+<rect x="22.4" y="28.8" width="19.2" height="2.4" rx="1.2" fill="${ENGRAVE}"/>
+<rect x="17.2" y="33.4" width="29.6" height="17.4" rx="1.6" fill="url(#g)"/>
+<rect x="17.2" y="33.4" width="29.6" height="2" fill="url(#d)"/>
+<path d="M17.2 47.4h29.6" stroke="url(#d)" stroke-width="1.4"/>
+<path d="M32 38.2l1.3 2.8 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4Z" fill="url(#d)"/>
+<path d="M19 37.4v8.6" stroke="${HI}" stroke-width=".7" opacity=".7"/>`,
+
+  // الرد على الأحباش: بوابة مدينة ذات قوس وسور (هَرَر)
+  "refuting-ahbash": `
+<path d="M13.6 50V31.4h3.4v-2.6h2.2v2.6h1.8V50Z" fill="url(#d)"/>
+<path d="M50.4 50V31.4H47v-2.6h-2.2v2.6H43V50Z" fill="url(#d)"/>
+<path d="M20 50V24.4l1.6-2h20.8l1.6 2V50Z" fill="url(#g)"/>
+<g fill="url(#g)"><rect x="20" y="17.6" width="3.6" height="5" rx=".4"/><rect x="26.6" y="17.6" width="3.6" height="5" rx=".4"/><rect x="33.8" y="17.6" width="3.6" height="5" rx=".4"/><rect x="40.4" y="17.6" width="3.6" height="5" rx=".4"/></g>
+<path d="M25.6 50V36.4a6.4 7 0 0 1 12.8 0V50Z" fill="${ENGRAVE}"/>
+<path d="M24.2 36.4a7.8 8.4 0 0 1 15.6 0" fill="none" stroke="url(#d)" stroke-width="1.4"/>
+<path d="M20 27.4h24M20 44h5.6M38.4 44H44M13.6 38h6.4M44 38h6.4" stroke="${ENGRAVE}" stroke-width=".6" opacity=".45"/>
+<path d="M21.4 25.6v23" stroke="${HI}" stroke-width=".7" opacity=".7"/>
+<path d="M12.4 50h39.2" stroke="url(#g)" stroke-width="1.6" stroke-linecap="round"/>`,
+
+  // الرد على الروافض: قبّة ضريح (الغلوّ في المشاهد والقبور)
+  "refuting-rafidah": `
+<path d="M32 9.6v4" stroke="url(#g)" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M32 9.2a2.4 2.4 0 1 0 2.2 3.4 1.9 1.9 0 1 1-2.2-3.4Z" fill="url(#g)"/>
+<path d="M18.6 31.4C18.6 23 24.4 17.6 32 14.4 39.6 17.6 45.4 23 45.4 31.4Z" fill="url(#g)"/>
+<path d="M22.4 29.6C23.2 24.4 26.8 20.6 30.6 18.4" stroke="${HI}" stroke-width=".8" opacity=".7" fill="none" stroke-linecap="round"/>
+<path d="M32 15.4v16M26 17.8c-1.8 4-2.4 8.6-2.2 13.6M38 17.8c1.8 4 2.4 8.6 2.2 13.6" stroke="${ENGRAVE}" stroke-width=".55" opacity=".4" fill="none"/>
+<rect x="16.6" y="31.2" width="30.8" height="3" rx=".6" fill="url(#d)"/>
+<rect x="18.4" y="34.2" width="27.2" height="15" fill="url(#g)"/>
+<path d="M28 49.2V41.6a4 4.6 0 0 1 8 0v7.6Z" fill="${ENGRAVE}"/>
+<path d="M20.8 47.6v-6a2.1 2.4 0 0 1 4.2 0v6ZM39 47.6v-6a2.1 2.4 0 0 1 4.2 0v6Z" fill="url(#d)"/>
+<path d="M14.4 49.6h35.2" stroke="url(#g)" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M14 49.6V26.4M50 49.6V26.4" stroke="url(#g)" stroke-width="2.2"/>
+<path d="M12.4 26.4l1.6-3.4 1.6 3.4ZM48.4 26.4l1.6-3.4 1.6 3.4Z" fill="url(#g)"/>`,
+
+  // الرد على الدروز: النجمة الخماسية
+  "refuting-druze": (() => {
+    const o = Array.from({ length: 5 }, (_, k) => pt(-Math.PI / 2 + (k * 2 * Math.PI) / 5, 19.4, 32, 33));
+    const i = Array.from({ length: 5 }, (_, k) => pt(-Math.PI / 2 + Math.PI / 5 + (k * 2 * Math.PI) / 5, 7.6, 32, 33));
+    let s = "";
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + (k * 2 * Math.PI) / 5;
+      const lit = Math.cos(a) * -0.6 + Math.sin(a) * -0.8;
+      s += `<polygon points="${poly([[32, 33], o[k], i[k]])}" fill="${lit > 0 ? "url(#g)" : "#d9b867"}"/>`;
+      s += `<polygon points="${poly([[32, 33], i[(k + 4) % 5], o[k]])}" fill="${lit > -0.3 ? "#e6c57c" : "url(#d)"}"/>`;
+    }
+    s += `<polygon points="${poly(o.flatMap((p, k) => [p, i[k]]))}" fill="none" stroke="${ENGRAVE}" stroke-width=".5" stroke-opacity=".4"/>`;
+    s += `<circle cx="32" cy="33" r="2.4" fill="url(#g)" stroke="${ENGRAVE}" stroke-width=".5" stroke-opacity=".5"/>`;
+    // شقّ يقسم النجمة
+    s += `<clipPath id="cs"><polygon points="${poly(o.flatMap((p, k) => [p, i[k]]))}"/></clipPath>`;
+    s += `<path clip-path="url(#cs)" d="M27.6 12.4l3 9-3 4.4 5.6 6.4-1.8 5.2 4.6 4.6-2.4 9" fill="none" stroke="#0b3326" stroke-width="1.6" stroke-linejoin="bevel"/>`;
+    return s;
+  })(),
+
+  // الرد على النصيرية: سلسلة جبال الساحل تحت هلال
+  "refuting-nusayris": `
+<path d="M42.6 12.4a7 7 0 1 0 5.6 10.6 5.6 5.6 0 1 1-5.6-10.6Z" fill="url(#g)"/>
+<path d="M10.8 46 22.4 26.4l5 7.4 6.4-11.2L53.2 46Z" fill="url(#d)"/>
+<path d="M22.4 26.4 28 46H10.8Z" fill="url(#g)"/>
+<path d="M33.8 22.6 40 46H27.4l2.6-10.6Z" fill="url(#g)"/>
+<path d="M22.4 26.4l-2.6 4.4 1.8-.6 1.2 1.8 1.2-2.2 1.6 1Z" fill="${HI}" opacity=".85"/>
+<path d="M33.8 22.6l-3 5.2 2-.8 1.2 2 1.4-2.4 1.8 1.2Z" fill="${HI}" opacity=".85"/>
+<path d="M12 49.4c6.6-2 13.4-2 20 0s13.4 2 20 0" stroke="url(#g)" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
+
+  // الرد على التكفيريين: سيف مكسور
+  "refuting-takfiris": `
+<g transform="rotate(45 32 32)">
+<path d="M29.6 43.4h4.8v8.4h-4.8Z" fill="url(#d)"/>
+<path d="M30 45.4h4M30 47.6h4M30 49.8h4" stroke="${ENGRAVE}" stroke-width=".6" opacity=".5"/>
+<circle cx="32" cy="53.6" r="2" fill="url(#g)"/>
+<path d="M22.4 41.4h19.2a1.6 1.6 0 0 1 0 2H22.4a1.6 1.6 0 0 1 0-2Z" fill="url(#g)"/>
+<path d="M29.8 41.4V30.6l1.4 1.6 1.2-2 1.4 1.4.4-1.2v11Z" fill="url(#g)"/>
+<path d="M31.4 40.6v-8" stroke="${HI}" stroke-width=".6" opacity=".8"/>
+</g>
+<g transform="translate(4.6 -7.2) rotate(30 32 32)">
+<path d="M29.8 26.4l1.4-1.2 1.4 1.4 1.2-1.6 0 1 .4-15.6L32 6.4l-2.2 3.4Z" fill="url(#g)"/>
+<path d="M31.4 25.2V10.4" stroke="${HI}" stroke-width=".6" opacity=".8"/>
+</g>
+<g fill="url(#g)"><polygon points="34.6,30 36.4,29 36,31"/><polygon points="31,27.4 32.6,26.6 32.2,28.4"/><polygon points="36,25.2 37.2,24.6 37,26"/></g>`,
+
+  // الرد على جماعة التبليغ: صُرّة سفر على عصا (الخروج)
+  "refuting-tablighi": `
+<path d="M14.6 50.4 44.6 14.6" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M15.4 48.6 43.4 15.6" stroke="${HI}" stroke-width=".6" opacity=".6"/>
+<path d="M41.4 18.6c-3.4-1.4-4.4.8-3.6 3.6" stroke="url(#d)" stroke-width="1.4" fill="none"/>
+<path d="M38.4 21.2c3.6-2.4 9.6-1 12 3.8 2.6 5.4.6 12-5.2 13.8-5.8 1.6-11-2.4-11.4-7.6-.2-3.8 1.6-7.6 4.6-10Z" fill="url(#g)"/>
+<path d="M36.2 22.6l2.4-1.2 1.6 2.8 2-2.6 1.2 2.4" fill="none" stroke="url(#d)" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M37 28.6c2.6 2 7 2.4 11.4.6M36.6 33c2.6 2 6.6 2.2 10.6.6" stroke="${ENGRAVE}" stroke-width=".6" opacity=".45" fill="none"/>
+<path d="M39.4 25.4c2-1.4 5-1.6 7.4-.2" stroke="${HI}" stroke-width=".7" opacity=".7" fill="none"/>
+<path d="M30 52.4c4.4-1.6 10.4-3.6 13.6-7.4" stroke="url(#g)" stroke-width="1.8" stroke-dasharray="2.4 2.2" stroke-linecap="round" fill="none"/>`,
 };
 
 mkdirSync(OUT, { recursive: true });

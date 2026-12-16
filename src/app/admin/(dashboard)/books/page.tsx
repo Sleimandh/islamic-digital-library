@@ -3,6 +3,7 @@ import { BookRowActions } from "@/components/admin/BookRowActions";
 import { Pagination } from "@/components/ui";
 import { formatFileSize, formatNumber, normalizeArabic } from "@/lib/arabic";
 import { requireAdminPage } from "@/lib/auth";
+import { flatCategoryTree } from "@/lib/category-tree";
 import { buildHref, pageNum, str } from "@/lib/params";
 import { mapBook } from "@/lib/queries";
 import type { Book } from "@/lib/types";
@@ -21,13 +22,18 @@ export default async function AdminBooks({ searchParams }: PageProps<"/admin/boo
   const sort = str(sp, "sort") || "newest";
   const page = pageNum(sp);
 
+  const { data: allCats } = await db.from("categories").select("id, name, parent_id, sort_order");
+  const catRows = (allCats as { id: number; name: string; parent_id: number | null; sort_order: number }[]) || [];
+  // تصفية بتصنيف أب تشمل تصنيفاته الفرعية
+  const categoryIds = category ? [category, ...catRows.filter((c) => c.parent_id === category).map((c) => c.id)] : [];
+
   const catJoin = category ? "book_categories!inner(category_id, category:categories(id, slug, name))" : "book_categories(category:categories(id, slug, name))";
   let query = db.from("books").select(
     `id, slug, title, subtitle, author_id, description, pages, language, publisher, edition, file_key, file_size, file_name, cover_key, is_featured, is_published, download_count, created_at, updated_at, author:authors(id, slug, name), ${catJoin}`,
     { count: "exact" },
   );
   if (q) query = query.ilike("search_text", `%${normalizeArabic(q).replace(/[%_]/g, "")}%`);
-  if (category) query = query.eq("book_categories.category_id", category);
+  if (category) query = query.in("book_categories.category_id", categoryIds);
   if (author) query = query.eq("author_id", author);
   if (status === "draft") query = query.eq("is_published", false);
   if (status === "published") query = query.eq("is_published", true);
@@ -37,9 +43,8 @@ export default async function AdminBooks({ searchParams }: PageProps<"/admin/boo
   else if (sort === "title") query = query.order("title");
   query = query.order("created_at", { ascending: false }).range((page - 1) * PER, page * PER - 1);
 
-  const [{ data, count, error }, cats, authors] = await Promise.all([
+  const [{ data, count, error }, authors] = await Promise.all([
     query,
-    db.from("categories").select("id, name").order("sort_order"),
     db.from("authors").select("id, name").order("name").limit(2000),
   ]);
   const books = ((data as unknown as Parameters<typeof mapBook>[0][]) || []).map(mapBook) as Book[];
@@ -59,7 +64,7 @@ export default async function AdminBooks({ searchParams }: PageProps<"/admin/boo
         <input name="q" defaultValue={q} placeholder="بحث في العنوان أو المؤلف أو الوصف…" className={`${sel} min-w-60 flex-1`} />
         <select name="category" defaultValue={category || ""} className={sel}>
           <option value="">كل التصنيفات</option>
-          {(cats.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {flatCategoryTree(catRows).map((c) => <option key={c.id} value={c.id}>{c.depth ? "\u00a0\u00a0— " : ""}{c.name}</option>)}
         </select>
         <select name="author" defaultValue={author} className={`${sel} max-w-52`}>
           <option value="">كل المؤلفين</option>
