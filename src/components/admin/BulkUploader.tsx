@@ -6,6 +6,7 @@ import { createBookFromUpload } from "@/app/admin/(dashboard)/actions";
 import { Field, Progress, inputCls } from "@/components/admin/fields";
 import { guessPdfPages, uploadToR2 } from "@/components/admin/upload";
 import { formatFileSize } from "@/lib/arabic";
+import { categoryTree } from "@/lib/category-tree";
 import type { Category } from "@/lib/types";
 
 type Item = { file: File; title: string; status: "pending" | "uploading" | "done" | "error"; pct: number; error?: string; id?: string };
@@ -63,6 +64,14 @@ export function BulkUploader({ categories, authors }: { categories: Category[]; 
 
   const done = items.filter((i) => i.status === "done").length;
 
+  const tree = categoryTree(categories);
+  const catBox = (c: Category) => (
+    <label key={c.id} className="flex items-center gap-2 rounded-md border border-gold-100 bg-white px-2 py-1.5 text-xs has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+      <input type="checkbox" checked={cats.includes(c.id)} onChange={(e) => setCats((s) => (e.target.checked ? [...s, c.id] : s.filter((x) => x !== c.id)))} className="accent-brand-700" />
+      {c.name}
+    </label>
+  );
+
   return (
     <div className="space-y-6">
       <div className="grid gap-5 rounded-2xl border border-gold-200 bg-white p-5 lg:grid-cols-2">
@@ -81,13 +90,14 @@ export function BulkUploader({ categories, authors }: { categories: Category[]; 
         <div>
           <span className="mb-2 block text-sm font-medium">التصنيفات (تُطبَّق على كل الملفات)</span>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            {categories.map((c) => (
-              <label key={c.id} className="flex items-center gap-2 rounded-md border border-gold-100 px-2 py-1.5 text-xs has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
-                <input type="checkbox" checked={cats.includes(c.id)} onChange={(e) => setCats((s) => (e.target.checked ? [...s, c.id] : s.filter((x) => x !== c.id)))} className="accent-brand-700" />
-                {c.name}
-              </label>
-            ))}
+            {tree.map((c) => catBox(c))}
           </div>
+          {tree.filter((c) => c.children.length).map((parent) => (
+            <fieldset key={parent.id} className="mt-2 rounded-lg border border-gold-200 bg-gold-100/30 p-2">
+              <legend className="px-1 text-xs font-semibold text-brand-900">أقسام «{parent.name}»</legend>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{parent.children.map((c) => catBox(c))}</div>
+            </fieldset>
+          ))}
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import { EmptyState, Pagination } from "@/components/ui";
 import { SearchIcon } from "@/components/icons";
 import { formatNumber } from "@/lib/arabic";
 import { buildHref, pageNum, str } from "@/lib/params";
+import { flatCategoryTree } from "@/lib/category-tree";
 import { PAGE_SIZE, getAuthorOptions, getAuthors, getCategories, searchBooks } from "@/lib/queries";
 import type { BookSort } from "@/lib/types";
 
@@ -31,7 +32,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const sort = (SORTS.some((s) => s.value === str(sp, "sort")) ? str(sp, "sort") : q ? "relevance" : "newest") as BookSort;
   const page = pageNum(sp);
 
-  const [categories, authorOptions] = await Promise.all([getCategories(), getAuthorOptions()]);
+  const [categories, authorOptions] = await Promise.all([getCategories({ all: true }), getAuthorOptions()]);
   const author = authorOptions.find((a) => a.slug === authorSlug);
   const [{ books, total }, authorMatches] = await Promise.all([
     searchBooks({ q, category: category || null, authorId: author?.id || null, sort, page }),
@@ -55,7 +56,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             <span className="mb-1 block text-muted">التصنيف</span>
             <select name="category" defaultValue={category} className={selectCls}>
               <option value="">كل التصنيفات</option>
-              {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              {flatCategoryTree(categories).map((c) => <option key={c.slug} value={c.slug}>{c.depth ? "\u00a0\u00a0— " : ""}{c.name}</option>)}
             </select>
           </label>
           <label className="text-sm">

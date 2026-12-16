@@ -4,6 +4,7 @@ export type Category = {
   name: string;
   description: string | null;
   sort_order: number;
+  parent_id: number | null;
 };
 
 export type Author = {

@@ -1,27 +1,24 @@
 import Image from "next/image";
 import Link from "next/link";
 import { formatNumber } from "@/lib/arabic";
+import { categoryIconSrc } from "@/lib/category-tree";
 import type { Category } from "@/lib/types";
 
-/** أيقونات SVG مخصصة لكل تصنيف (تُولَّد عبر scripts/build-category-icons.mjs). */
-const ICON_SLUGS = new Set([
-  "fiqh", "usul-al-fiqh", "arabic-language", "tajweed", "hadith", "mustalah-al-hadith", "ulum-al-tafsir", "aqeedah", "seerah",
-  "tafsir", "tazkiyah", "islamic-medicine", "history", "refuting-christians", "refuting-atheists", "refuting-sects", "misc",
-]);
-const iconSrc = (slug: string) => `/icons/categories/${ICON_SLUGS.has(slug) ? slug : "misc"}.svg`;
-
 /** يعرض التصنيفات بالترتيب المطلوب، مع «مؤلفين» في موضعه (الحادي عشر) كرابط لدليل المؤلفين. */
-export function CategoryGrid({ categories, counts, authorCount }: { categories: Category[]; counts: Record<number, number>; authorCount?: number }) {
+export function CategoryGrid({ categories, counts, authorCount, gridClassName = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" }: { categories: Category[]; counts: Record<number, number>; authorCount?: number; gridClassName?: string }) {
   type Item = { href: string; name: string; count: number; unit: string; icon: string; special?: boolean };
   const items: Item[] = categories.map((c) => ({
-    href: `/categories/${c.slug}`, name: c.name, count: counts[c.id] || 0, unit: "كتاب", icon: iconSrc(c.slug),
+    href: `/categories/${c.slug}`, name: c.name, count: counts[c.id] || 0, unit: "كتاب", icon: categoryIconSrc(c.slug),
   }));
   const authorsItem: Item = { href: "/authors", name: "مؤلفين", count: authorCount ?? 0, unit: "مؤلف", icon: "/icons/categories/authors.svg", special: true };
-  const idx = categories.findIndex((c) => c.sort_order > 11);
-  items.splice(idx === -1 ? items.length : idx, 0, authorsItem);
+  // «مؤلفين» يظهر في الشبكة الرئيسية فقط (لا في شبكة التصنيفات الفرعية)
+  if (authorCount !== undefined) {
+    const idx = categories.findIndex((c) => c.sort_order > 11);
+    items.splice(idx === -1 ? items.length : idx, 0, authorsItem);
+  }
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 sm:gap-4">
+    <div className={`grid gap-3 sm:gap-4 ${gridClassName}`}>
       {items.map((it) => (
         <Link
           key={it.href}

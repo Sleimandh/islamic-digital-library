@@ -27,33 +27,59 @@ function logError(scope: string, error: unknown) {
   if (error) console.error(`[queries:${scope}]`, error);
 }
 
-export async function getCategories(): Promise<Category[]> {
+/** التصنيفات الرئيسية فقط (افتراضياً)، أو كل التصنيفات مع الفرعية عند all: true. */
+export async function getCategories(opts: { all?: boolean } = {}): Promise<Category[]> {
   const db = getPublicClient();
   if (!db) return [];
-  const { data, error } = await db.from("categories").select("*").order("sort_order");
+  let q = db.from("categories").select("*");
+  if (!opts.all) q = q.is("parent_id", null);
+  const { data, error } = await q.order("sort_order");
   logError("categories", error);
   return (data as Category[]) || [];
 }
 
+export async function getSubcategories(parentId: number): Promise<Category[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  const { data, error } = await db.from("categories").select("*").eq("parent_id", parentId).order("sort_order");
+  logError("subcategories", error);
+  return (data as Category[]) || [];
+}
+
+/** عدد الكتب المنشورة في كل تصنيف؛ التصنيف الأب يُحسب معه ما في تصنيفاته الفرعية (دون تكرار). */
 export async function getCategoryCounts(): Promise<Record<number, number>> {
   const db = getPublicClient();
   if (!db) return {};
-  const { data, error } = await db
-    .from("book_categories")
-    .select("category_id, books!inner(is_published)")
-    .eq("books.is_published", true);
-  logError("categoryCounts", error);
-  const counts: Record<number, number> = {};
-  for (const row of (data as { category_id: number }[]) || []) {
-    counts[row.category_id] = (counts[row.category_id] || 0) + 1;
+  const [links, cats] = await Promise.all([
+    db.from("book_categories").select("book_id, category_id, books!inner(is_published)").eq("books.is_published", true),
+    db.from("categories").select("id, parent_id"),
+  ]);
+  logError("categoryCounts", links.error);
+  const parentOf = new Map(((cats.data as { id: number; parent_id: number | null }[]) || []).map((c) => [c.id, c.parent_id]));
+  const sets = new Map<number, Set<string>>();
+  const add = (cat: number, book: string) => {
+    if (!sets.has(cat)) sets.set(cat, new Set());
+    sets.get(cat)!.add(book);
+  };
+  for (const row of (links.data as { book_id: string; category_id: number }[]) || []) {
+    add(row.category_id, row.book_id);
+    const parent = parentOf.get(row.category_id);
+    if (parent) add(parent, row.book_id);
   }
-  return counts;
+  return Object.fromEntries([...sets].map(([id, s]) => [id, s.size]));
 }
 
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {
   const db = getPublicClient();
   if (!db) return null;
   const { data } = await db.from("categories").select("*").eq("slug", slug).maybeSingle();
+  return (data as Category) || null;
+}
+
+export async function getCategoryById(id: number): Promise<Category | null> {
+  const db = getPublicClient();
+  if (!db) return null;
+  const { data } = await db.from("categories").select("*").eq("id", id).maybeSingle();
   return (data as Category) || null;
 }
 

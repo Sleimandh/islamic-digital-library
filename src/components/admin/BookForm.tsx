@@ -7,6 +7,7 @@ import { quickAddAuthor, saveBook } from "@/app/admin/(dashboard)/actions";
 import { Field, Progress, inputCls } from "@/components/admin/fields";
 import { guessPdfPages, uploadToR2 } from "@/components/admin/upload";
 import { formatFileSize } from "@/lib/arabic";
+import { categoryTree } from "@/lib/category-tree";
 import type { Book, Category } from "@/lib/types";
 import { coverUrl } from "@/lib/urls";
 
@@ -94,6 +95,7 @@ export function BookForm({ book, categories, authors: initialAuthors }: { book?:
   }
 
   const bookCats = new Set(book?.categories.map((c) => c.id));
+  const tree = categoryTree(categories);
 
   return (
     <form onSubmit={onSubmit} className="grid gap-6 xl:grid-cols-[1fr_320px]">
@@ -122,13 +124,26 @@ export function BookForm({ book, categories, authors: initialAuthors }: { book?:
         <div>
           <span className="mb-2 block text-sm font-medium">التصنيفات (يمكن اختيار أكثر من تصنيف)</span>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {categories.map((c) => (
+            {tree.map((c) => (
               <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-gold-100 px-3 py-2 text-sm has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
                 <input type="checkbox" name="categories" value={c.id} defaultChecked={bookCats.has(c.id)} className="accent-brand-700" />
                 {c.name}
               </label>
             ))}
           </div>
+          {tree.filter((c) => c.children.length).map((parent) => (
+            <fieldset key={parent.id} className="mt-3 rounded-xl border border-gold-200 bg-gold-100/30 p-3">
+              <legend className="px-2 text-sm font-semibold text-brand-900">أقسام «{parent.name}» (اختياري)</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {parent.children.map((c) => (
+                  <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-gold-100 bg-white px-3 py-2 text-sm has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+                    <input type="checkbox" name="categories" value={c.id} defaultChecked={bookCats.has(c.id)} className="accent-brand-700" />
+                    {c.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
         </div>
         <Field label="وصف مختصر">
           <textarea name="description" rows={6} defaultValue={book?.description || ""} className={inputCls} />
