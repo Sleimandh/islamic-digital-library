@@ -10,7 +10,7 @@ const ITEMS = [
   { href: "/admin/books/new", label: "إضافة كتاب", icon: PlusIcon },
   { href: "/admin/books/bulk", label: "رفع جماعي", icon: UploadIcon },
   { href: "/admin/authors", label: "المؤلفون", icon: UserIcon },
-  { href: "/admin/messages", label: "الرسائل", icon: MailIcon },
+  { href: "/admin/messages", label: "الاقتراحات والرسائل", icon: MailIcon },
 ];
 
 export function AdminNav({ unread }: { unread: number }) {

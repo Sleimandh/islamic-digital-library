@@ -13,7 +13,7 @@ function daysAgoIso(days: number) {
 export default async function AdminHome() {
   const { db } = await requireAdminPage();
   const since7 = daysAgoIso(7);
-  const [books, authors, downloadsTotal, downloads7, daily, top, drafts] = await Promise.all([
+  const [books, authors, downloadsTotal, downloads7, daily, top, drafts, unread] = await Promise.all([
     db.from("books").select("id", { count: "exact", head: true }),
     db.from("authors").select("id", { count: "exact", head: true }),
     db.from("downloads").select("id", { count: "exact", head: true }),
@@ -21,6 +21,7 @@ export default async function AdminHome() {
     db.rpc("download_stats", { p_days: 30 }),
     db.from("books").select("id, slug, title, download_count").order("download_count", { ascending: false }).limit(10),
     db.from("books").select("id", { count: "exact", head: true }).eq("is_published", false),
+    db.from("contact_messages").select("id", { count: "exact", head: true }).eq("is_read", false),
   ]);
 
   const days = (daily.data as { day: string; total: number }[]) || [];
@@ -45,6 +46,11 @@ export default async function AdminHome() {
       {!isR2Configured && (
         <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           تنبيه: لم تُضبط متغيرات Cloudflare R2 بعد، لذا لن يعمل رفع الملفات ولا تحميلها. راجع ملف README.
+        </p>
+      )}
+      {(unread.count ?? 0) > 0 && (
+        <p className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm">
+          لديك {formatNumber(unread.count!)} اقتراح أو رسالة جديدة من الزوار. <Link href="/admin/messages?unread=1" className="font-semibold text-brand-700 underline">اطّلع عليها</Link>
         </p>
       )}
       {(drafts.count ?? 0) > 0 && (

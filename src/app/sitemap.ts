@@ -34,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/books`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE_URL}/about`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/contact`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/suggest`, changeFrequency: "yearly", priority: 0.4 },
     ...categories.map((c) => ({ url: `${SITE_URL}/categories/${c.slug}`, changeFrequency: "daily" as const, priority: 0.8 })),
     ...books.map((b) => ({ url: `${SITE_URL}${bookUrl(b.slug)}`, lastModified: new Date(b.updated_at), changeFrequency: "monthly" as const, priority: 0.9 })),
     ...authors.map((a) => ({ url: `${SITE_URL}${authorUrl(a.slug)}`, lastModified: new Date(a.updated_at), changeFrequency: "monthly" as const, priority: 0.6 })),

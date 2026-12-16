@@ -42,7 +42,8 @@ export default async function HomePage() {
       <section className="pattern-bg relative overflow-hidden text-white">
         <div className="mx-auto max-w-5xl px-4 pb-20 pt-16 text-center sm:px-6 sm:pt-24">
           <p className="mb-4 font-display text-lg text-gold-300">بسم الله الرحمن الرحيم</p>
-          <h1 className="font-display text-4xl font-bold leading-tight sm:text-6xl">{SITE_NAME}</h1>
+          <h1 className="font-display text-5xl font-bold leading-tight sm:text-7xl">{SITE_NAME}</h1>
+          <p className="mt-3 font-display text-xl text-gold-300">مكتبة إسلامية رقمية</p>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-brand-100/90">
             كنوز التراث الإسلامي بين يديك: آلاف الكتب في العلوم الشرعية والعربية، متاحة للقراءة والتحميل مجاناً بصيغة PDF.
           </p>

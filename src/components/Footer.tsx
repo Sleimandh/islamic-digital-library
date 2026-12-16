@@ -27,6 +27,8 @@ export function Footer({ categories }: { categories: Pick<Category, "slug" | "na
           <ul className="space-y-2 text-sm">
             <li><Link href="/about" className="hover:text-gold-300">من نحن</Link></li>
             <li><Link href="/contact" className="hover:text-gold-300">تواصل معنا</Link></li>
+            <li><Link href="/suggest" className="hover:text-gold-300">اقترح كتاباً أو مؤلفاً</Link></li>
+            <li><Link href="/suggest?type=error" className="hover:text-gold-300">الإبلاغ عن خطأ</Link></li>
             <li><Link href="/authors" className="hover:text-gold-300">دليل المؤلفين</Link></li>
             <li><Link href="/books?sort=newest" className="hover:text-gold-300">أحدث الكتب</Link></li>
             <li><Link href="/books?sort=downloads" className="hover:text-gold-300">الأكثر تحميلاً</Link></li>

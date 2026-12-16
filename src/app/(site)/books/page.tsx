@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { BookGrid } from "@/components/BookCard";
 import { EmptyState, PageHeader, Pagination, SortTabs } from "@/components/ui";
 import { formatNumber } from "@/lib/arabic";
+import { SITE_NAME } from "@/lib/env";
 import { buildHref, pageNum, str } from "@/lib/params";
 import { PAGE_SIZE, searchBooks } from "@/lib/queries";
 import type { BookSort } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "جميع الكتب",
-  description: "تصفح جميع كتب المكتبة الإسلامية الرقمية: الأحدث إضافة والأكثر تحميلاً.",
+  description: `تصفح جميع كتب ${SITE_NAME}: الأحدث إضافة والأكثر تحميلاً.`,
   alternates: { canonical: "/books" },
 };
 
