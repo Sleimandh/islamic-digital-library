@@ -57,8 +57,8 @@ export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
   },
   "refuting-sufis": {
     title: "الرد على الصوفية",
-    src: "/banners/refuting-sufis.webp",
-    srcSmall: "/banners/refuting-sufis-sm.webp",
+    src: "/banners/refuting-sufis-v2.webp",
+    srcSmall: "/banners/refuting-sufis-v2-sm.webp",
     intrinsic: { width: 2172, height: 724 },
   },
 };
