@@ -55,4 +55,10 @@ export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
     srcSmall: "/banners/refuting-ashairah-sm.webp",
     intrinsic: { width: 1774, height: 887 },
   },
+  "refuting-sufis": {
+    title: "الرد على الصوفية",
+    src: "/banners/refuting-sufis.webp",
+    srcSmall: "/banners/refuting-sufis-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
 };
