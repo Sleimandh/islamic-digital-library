@@ -61,4 +61,10 @@ export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
     srcSmall: "/banners/refuting-sufis-v2-sm.webp",
     intrinsic: { width: 2172, height: 724 },
   },
+  "refuting-muslim-brotherhood": {
+    title: "الرد على الإخوان المسلمين",
+    src: "/banners/refuting-muslim-brotherhood.webp",
+    srcSmall: "/banners/refuting-muslim-brotherhood-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
 };
