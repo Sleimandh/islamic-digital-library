@@ -49,4 +49,10 @@ export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
     srcSmall: "/banners/refuting-tablighi-sm.webp",
     intrinsic: { width: 2172, height: 724 },
   },
+  "refuting-ashairah": {
+    title: "الرد على الأشاعرة والماتريدية",
+    src: "/banners/refuting-ashairah.webp",
+    srcSmall: "/banners/refuting-ashairah-sm.webp",
+    intrinsic: { width: 1774, height: 887 },
+  },
 };
