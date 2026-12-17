@@ -1,11 +1,16 @@
 /** صور الغلاف الرئيسية لبعض الأقسام (تُعرض أعلى صفحة القسم). */
 export type CategoryBanner = {
-  /** العنوان الظاهر فوق الصورة */
+  /** العنوان الظاهر فوق الصورة (أو النص البديل إن كان العنوان مرسوماً داخل الصورة) */
   title: string;
   /** الصورة الكاملة للكمبيوتر */
   src: string;
   /** نسخة أخف للهواتف */
   srcSmall: string;
+  /**
+   * إن كانت الصورة لافتة جاهزة تحمل عنوانها بنفسها: تُعرض كاملة بنسبتها الأصلية
+   * دون قص ودون نص إضافي فوقها. القيمة هي أبعاد الصورة الأصلية.
+   */
+  intrinsic?: { width: number; height: number };
 };
 
 export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
@@ -13,5 +18,11 @@ export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
     title: "الرد على فرقة الأحباش",
     src: "/banners/refuting-ahbash.webp",
     srcSmall: "/banners/refuting-ahbash-sm.webp",
+  },
+  "refuting-druze": {
+    title: "فرقة الدروز",
+    src: "/banners/refuting-druze.webp",
+    srcSmall: "/banners/refuting-druze-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
   },
 };

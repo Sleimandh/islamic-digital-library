@@ -3,6 +3,26 @@ import type { CategoryBanner } from "@/lib/category-banners";
 
 /** غلاف بصري بعرض الصفحة كاملاً، يوضع مباشرة أسفل شريط التنقل. */
 export function CategoryHero({ banner }: { banner: CategoryBanner }) {
+  // لافتة جاهزة بعنوانها: تُعرض كاملة بنسبتها الأصلية، بلا قص ولا نص مكرر.
+  if (banner.intrinsic) {
+    const { width, height } = banner.intrinsic;
+    return (
+      <section className="w-full bg-brand-950">
+        <picture>
+          <source media="(min-width: 768px)" srcSet={banner.src} />
+          <img
+            src={banner.srcSmall}
+            alt={banner.title}
+            width={width}
+            height={height}
+            fetchPriority="high"
+            className="mx-auto block h-auto w-full 2xl:max-h-[640px] 2xl:w-auto"
+          />
+        </picture>
+      </section>
+    );
+  }
+
   const style = {
     "--hero-sm": `url(${banner.srcSmall})`,
     "--hero-lg": `url(${banner.src})`,
