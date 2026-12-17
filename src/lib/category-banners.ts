@@ -25,4 +25,10 @@ export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
     srcSmall: "/banners/refuting-druze-sm.webp",
     intrinsic: { width: 2172, height: 724 },
   },
+  "refuting-rafidah": {
+    title: "الرد على الشيعة",
+    src: "/banners/refuting-rafidah.webp",
+    srcSmall: "/banners/refuting-rafidah-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
 };
