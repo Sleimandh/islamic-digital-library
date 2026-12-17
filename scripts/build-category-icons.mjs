@@ -448,6 +448,61 @@ ${facetedStar(18, 13.8)}
 <path d="M37 28.6c2.6 2 7 2.4 11.4.6M36.6 33c2.6 2 6.6 2.2 10.6.6" stroke="${ENGRAVE}" stroke-width=".6" opacity=".45" fill="none"/>
 <path d="M39.4 25.4c2-1.4 5-1.6 7.4-.2" stroke="${HI}" stroke-width=".7" opacity=".7" fill="none"/>
 <path d="M30 52.4c4.4-1.6 10.4-3.6 13.6-7.4" stroke="url(#g)" stroke-width="1.8" stroke-dasharray="2.4 2.2" stroke-linecap="round" fill="none"/>`,
+  // ——— أقسام الرد على الأديان والضلالات ———
+
+  // الرد على الهندوس والبوذية: زهرة لوتس تعلوها عجلة الدارما مكسورة
+  "refuting-hindus-buddhists": (() => {
+    let s = "";
+    // اللوتس
+    s += `<path d="M32 50.6c-6.4-2.4-9.4-7.6-8.4-13.6 4.4 1.6 7.4 6.4 8.4 13.6Z" fill="#d9b867"/>`;
+    s += `<path d="M32 50.6c6.4-2.4 9.4-7.6 8.4-13.6-4.4 1.6-7.4 6.4-8.4 13.6Z" fill="url(#d)"/>`;
+    s += `<path d="M32 50.6c-9.6.4-16-3.6-18.4-9.4 6-1.2 13.6 2.6 18.4 9.4Z" fill="url(#g)"/>`;
+    s += `<path d="M32 50.6c9.6.4 16-3.6 18.4-9.4-6-1.2-13.6 2.6-18.4 9.4Z" fill="url(#d)"/>`;
+    s += `<path d="M32 50.6c-3.2-4.4-3.2-10 0-15.6 3.2 5.6 3.2 11.2 0 15.6Z" fill="url(#g)"/>`;
+    s += `<path d="M31.2 47.6c-1-3-1-6.2.8-10" stroke="${HI}" stroke-width=".6" opacity=".7" fill="none"/>`;
+    s += `<path d="M16.4 42.6c4.4.2 9.4 2.8 13.4 6.6" stroke="${HI}" stroke-width=".6" opacity=".6" fill="none"/>`;
+    // عجلة الدارما
+    const cx = 32, cy = 22.4;
+    let spokes = "";
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4 + Math.PI / 8;
+      const [x1, y1] = pt(a, 2.6, cx, cy);
+      const [x2, y2] = pt(a, 9.2, cx, cy);
+      spokes += `M${x1} ${y1}L${x2} ${y2}`;
+    }
+    let wheel = `<circle cx="${cx}" cy="${cy}" r="10.2" fill="none" stroke="url(#g)" stroke-width="2.2"/>`;
+    wheel += `<path d="${spokes}" stroke="url(#g)" stroke-width="1.2"/>`;
+    wheel += `<circle cx="${cx}" cy="${cy}" r="2.6" fill="url(#g)"/>`;
+    for (let k = 0; k < 8; k++) {
+      const [x, y] = pt((k * Math.PI) / 4 + Math.PI / 8, 11.6, cx, cy);
+      wheel += `<circle cx="${x}" cy="${y}" r="1.1" fill="url(#g)"/>`;
+    }
+    wheel += `<path d="M24.4 16.6a10.2 10.2 0 0 1 5-3.8" stroke="${HI}" stroke-width=".6" opacity=".75" fill="none"/>`;
+    // نصفان منفصلان بشقّ مائل
+    s += `<clipPath id="wl"><path d="M10 6H33.4l-2.4 5 3 4.6-2.6 4.4 3.2 5-2.4 4.8 2.6 6.2H10Z"/></clipPath>`;
+    s += `<clipPath id="wr"><path d="M54 6H33.4l-2.4 5 3 4.6-2.6 4.4 3.2 5-2.4 4.8 2.6 6.2H54Z"/></clipPath>`;
+    s += `<g clip-path="url(#wl)" transform="translate(-.8 0) rotate(-5 32 34)">${wheel}</g>`;
+    s += `<g clip-path="url(#wr)" transform="translate(.8 0) rotate(5 32 34)">${wheel}</g>`;
+    s += `<g fill="url(#g)"><polygon points="33.4,35.2 34.8,34.4 34.6,36"/><polygon points="31,37 32.2,36.6 31.8,37.8"/></g>`;
+    return s;
+  })(),
+
+  // الرد على السحر والشعوذة: كرة عرّاف متشقّقة على قاعدة وفيها عين مشطوبة
+  "refuting-sorcery": `
+<path d="M21.4 50.6h21.2l-2.4-5.6H23.8Z" fill="url(#d)"/>
+<path d="M19.4 51.4h25.2" stroke="url(#g)" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M24.2 45.4c1.4-2.2 4.4-3.4 7.8-3.4s6.4 1.2 7.8 3.4Z" fill="url(#g)"/>
+<path d="M24.6 48.4h14.8" stroke="${ENGRAVE}" stroke-width=".6" opacity=".45"/>
+<circle cx="32" cy="28" r="14.2" fill="url(#g)"/>
+<circle cx="32" cy="28" r="12.2" fill="#0d3a2b" opacity=".55"/>
+<path d="M21.6 28q10.4-9.2 20.8 0-10.4 9.2-20.8 0Z" fill="url(#g)"/>
+<circle cx="32" cy="28" r="3.6" fill="${ENGRAVE}"/>
+<circle cx="30.8" cy="26.8" r="1" fill="${HI}" opacity=".85"/>
+<path d="M22.4 19.4 41.6 36.6" stroke="#0b3326" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M22.4 19.4 41.6 36.6" stroke="url(#g)" stroke-width="1" stroke-linecap="round"/>
+<path d="M33.6 14 31.4 18.6l2.6 2.2-2 3.2M44.4 25.2l-4 1.2.4 3" stroke="#0b3326" stroke-width="1" fill="none" stroke-linejoin="bevel"/>
+<path d="M22.6 20.4a12 12 0 0 1 6.4-5.6" stroke="${HI}" stroke-width=".9" opacity=".8" fill="none" stroke-linecap="round"/>
+<g fill="url(#g)"><polygon points="46.4,19 48.4,17.8 48,20.2"/><polygon points="45.4,14.6 46.6,14 46.4,15.4"/><polygon points="16.6,33.4 18.4,32.8 17.6,34.6"/></g>`,
 };
 
 mkdirSync(OUT, { recursive: true });
