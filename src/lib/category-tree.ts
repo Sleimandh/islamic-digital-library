@@ -21,5 +21,6 @@ export const CATEGORY_ICON_SLUGS = new Set([
   "tafsir", "tazkiyah", "islamic-medicine", "history", "refuting-christians", "refuting-atheists", "refuting-sects", "misc",
   "refuting-ashairah", "refuting-sufis", "refuting-muslim-brotherhood", "refuting-ahbash", "refuting-rafidah",
   "refuting-druze", "refuting-nusayris", "refuting-takfiris", "refuting-tablighi",
+  "refuting-hindus-buddhists", "refuting-sorcery",
 ]);
 export const categoryIconSrc = (slug: string) => `/icons/categories/${CATEGORY_ICON_SLUGS.has(slug) ? slug : "misc"}.svg`;
