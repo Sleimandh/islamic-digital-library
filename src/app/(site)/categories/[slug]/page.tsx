@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookGrid } from "@/components/BookCard";
 import { CategoryGrid } from "@/components/CategoryGrid";
+import { CategoryHero } from "@/components/CategoryHero";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState, PageHeader, Pagination, SortTabs } from "@/components/ui";
 import { formatNumber } from "@/lib/arabic";
+import { CATEGORY_BANNERS } from "@/lib/category-banners";
 import { buildHref, pageNum, str } from "@/lib/params";
 import { PAGE_SIZE, getCategoryById, getCategoryBySlug, getCategoryCounts, getSubcategories, searchBooks } from "@/lib/queries";
 import type { BookSort } from "@/lib/types";
@@ -48,8 +50,11 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
   ];
   const href = (p: Record<string, string | number>) => buildHref(`/categories/${cat.slug}`, { sort, page, ...p });
 
+  const banner = CATEGORY_BANNERS[cat.slug];
+
   return (
     <>
+      {banner && <CategoryHero banner={banner} />}
       <PageHeader title={cat.name} subtitle={cat.description} breadcrumbs={crumbs}>
         <div className="mt-8 max-w-2xl"><SearchBar size="md" category={cat.slug} /></div>
       </PageHeader>
