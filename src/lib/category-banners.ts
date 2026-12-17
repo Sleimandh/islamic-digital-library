@@ -31,4 +31,10 @@ export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
     srcSmall: "/banners/refuting-rafidah-sm.webp",
     intrinsic: { width: 2172, height: 724 },
   },
+  "refuting-nusayris": {
+    title: "الرد على النصيرية",
+    src: "/banners/refuting-nusayris.webp",
+    srcSmall: "/banners/refuting-nusayris-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
 };
