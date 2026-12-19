@@ -26,7 +26,11 @@ export async function saveBook(form: FormData): Promise<ActionResult> {
 
   const pagesRaw = Number(form.get("pages"));
   const categoryIds = form.getAll("categories").map(Number).filter((n) => Number.isInteger(n) && n > 0);
-  const fileKey = keyOk(s(form.get("file_key")), "books");
+  const multi = form.get("volumes_mode") === "on";
+  const volumes = multi ? parseVolumes(form.get("volumes")) : [];
+  if (multi && !volumes) return { ok: false, error: "بيانات المجلدات غير صالحة" };
+  if (multi && !volumes!.length) return { ok: false, error: "أضف مجلداً واحداً على الأقل" };
+  const fileKey = multi ? null : keyOk(s(form.get("file_key")), "books");
   const coverKey = keyOk(s(form.get("cover_key")), "covers");
 
   const record = {
@@ -39,8 +43,8 @@ export async function saveBook(form: FormData): Promise<ActionResult> {
     publisher: s(form.get("publisher"), 200),
     edition: s(form.get("edition"), 100),
     file_key: fileKey,
-    file_size: Number(form.get("file_size")) || null,
-    file_name: s(form.get("file_name"), 300),
+    file_size: multi ? null : Number(form.get("file_size")) || null,
+    file_name: multi ? null : s(form.get("file_name"), 300),
     cover_key: coverKey,
     is_featured: form.get("is_featured") === "on",
     is_published: form.get("is_published") === "on",
@@ -48,14 +52,15 @@ export async function saveBook(form: FormData): Promise<ActionResult> {
 
   let bookId = id;
   let slug: string;
+  // ملفات قديمة قد لا تعود مستخدمة بعد الحفظ (تُحذف من R2 بعد نجاح كل شيء)
+  const oldKeys: (string | null)[] = [];
   if (id) {
-    const { data: old } = await db.from("books").select("file_key, cover_key, title, slug").eq("id", id).single();
+    const { data: old } = await db.from("books").select("file_key, cover_key, title, slug, book_volumes(file_key)").eq("id", id).single();
     if (!old) return { ok: false, error: "الكتاب غير موجود" };
     slug = old.title === title ? old.slug : await uniqueSlug(db, "books", title, id);
     const { error } = await db.from("books").update({ ...record, slug }).eq("id", id);
     if (error) return { ok: false, error: error.message };
-    if (old.file_key && old.file_key !== fileKey) await deleteObject(old.file_key);
-    if (old.cover_key && old.cover_key !== coverKey) await deleteObject(old.cover_key);
+    oldKeys.push(old.file_key, old.cover_key, ...((old.book_volumes as { file_key: string }[]) || []).map((v) => v.file_key));
   } else {
     slug = await uniqueSlug(db, "books", title);
     const { data, error } = await db.from("books").insert({ ...record, slug }).select("id").single();
@@ -70,8 +75,46 @@ export async function saveBook(form: FormData): Promise<ActionResult> {
     if (error) return { ok: false, error: error.message };
   }
 
+  // المجلدات: تُستبدل القائمة كاملة بالترتيب المرسل (المجلد ١، ٢، …)
+  const { error: delErr } = await db.from("book_volumes").delete().eq("book_id", bookId!);
+  if (delErr) return { ok: false, error: delErr.message };
+  if (volumes!.length) {
+    const { error } = await db.from("book_volumes").insert(volumes!.map((v, i) => ({ ...v, book_id: bookId, volume_number: i + 1 })));
+    if (error) return { ok: false, error: error.message };
+  }
+
+  const inUse = new Set([fileKey, coverKey, ...volumes!.map((v) => v.file_key)]);
+  await Promise.all([...new Set(oldKeys)].filter((k) => k && !inUse.has(k)).map((k) => deleteObject(k)));
+
   refreshPublic();
   return { ok: true, id: bookId!, slug };
+}
+
+type VolumeInput = { title: string | null; file_key: string; file_size: number | null; file_name: string | null; pages: number | null };
+
+/** قائمة المجلدات المرسلة من النموذج بصيغة JSON (null إن كانت غير صالحة). */
+function parseVolumes(raw: FormDataEntryValue | null): VolumeInput[] | null {
+  let list: unknown;
+  try {
+    list = JSON.parse(String(raw ?? "[]"));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(list) || list.length > 500) return null;
+  const out: VolumeInput[] = [];
+  for (const item of list as Record<string, unknown>[]) {
+    const fileKey = keyOk(typeof item?.file_key === "string" ? item.file_key : null, "books");
+    if (!fileKey) return null;
+    const num = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
+    out.push({
+      title: s(typeof item.title === "string" ? item.title : null, 300),
+      file_key: fileKey,
+      file_size: num(item.file_size),
+      file_name: s(typeof item.file_name === "string" ? item.file_name : null, 300),
+      pages: num(item.pages),
+    });
+  }
+  return new Set(out.map((v) => v.file_key)).size === out.length ? out : null;
 }
 
 /** إنشاء كتاب من ملف مرفوع (الرفع الجماعي). */
@@ -97,10 +140,11 @@ export async function createBookFromUpload(input: {
 
 export async function deleteBook(id: string): Promise<ActionResult> {
   const { db } = await requireAdmin();
-  const { data: book } = await db.from("books").select("file_key, cover_key").eq("id", id).single();
+  const { data: book } = await db.from("books").select("file_key, cover_key, book_volumes(file_key)").eq("id", id).single();
   const { error } = await db.from("books").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
-  await Promise.all([deleteObject(book?.file_key), deleteObject(book?.cover_key)]);
+  const volumeKeys = ((book?.book_volumes as { file_key: string }[] | undefined) || []).map((v) => v.file_key);
+  await Promise.all([book?.file_key, book?.cover_key, ...volumeKeys].map((k) => deleteObject(k)));
   refreshPublic();
   return { ok: true };
 }

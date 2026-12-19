@@ -5,21 +5,26 @@ import type { Author, Book, BookSort, Category } from "@/lib/types";
 export const PAGE_SIZE = 24;
 
 export const BOOK_SELECT =
-  "id, slug, title, subtitle, author_id, description, pages, language, publisher, edition, file_key, file_size, file_name, cover_key, is_featured, is_published, download_count, created_at, updated_at, author:authors(id, slug, name), book_categories(category:categories(id, slug, name))";
+  "id, slug, title, subtitle, author_id, description, pages, language, publisher, edition, file_key, file_size, file_name, cover_key, is_featured, is_published, download_count, volume_count, created_at, updated_at, author:authors(id, slug, name), book_categories(category:categories(id, slug, name))";
 
-type RawBook = Omit<Book, "categories" | "author"> & {
+/** صفحة الكتاب: مع المجلدات. */
+export const BOOK_DETAIL_SELECT = `${BOOK_SELECT}, book_volumes(id, volume_number, title, file_key, file_size, file_name, pages)`;
+
+type RawBook = Omit<Book, "categories" | "author" | "volumes"> & {
+  book_volumes?: Book["volumes"];
   author: Book["author"] | Book["author"][];
   book_categories?: { category: Book["categories"][number] | Book["categories"][number][] | null }[];
 };
 
 export function mapBook(raw: RawBook): Book {
-  const { book_categories, author, ...rest } = raw;
+  const { book_categories, author, book_volumes, ...rest } = raw;
   const categories = (book_categories || [])
     .flatMap((bc) => (Array.isArray(bc.category) ? bc.category : bc.category ? [bc.category] : []));
   return {
     ...rest,
     author: Array.isArray(author) ? author[0] ?? null : author ?? null,
     categories,
+    volumes: [...(book_volumes || [])].sort((a, b) => a.volume_number - b.volume_number),
   } as Book;
 }
 
@@ -144,7 +149,7 @@ export async function getBookBySlug(slug: string): Promise<Book | null> {
   if (!db) return null;
   const { data, error } = await db
     .from("books")
-    .select(BOOK_SELECT)
+    .select(BOOK_DETAIL_SELECT)
     .eq("slug", slug)
     .eq("is_published", true)
     .maybeSingle();
