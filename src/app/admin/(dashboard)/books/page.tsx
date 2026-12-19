@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BookRowActions } from "@/components/admin/BookRowActions";
 import { Pagination } from "@/components/ui";
-import { formatFileSize, formatNumber, normalizeArabic } from "@/lib/arabic";
+import { formatFileSize, formatNumber, normalizeArabic, volumesLabel } from "@/lib/arabic";
 import { requireAdminPage } from "@/lib/auth";
 import { flatCategoryTree } from "@/lib/category-tree";
 import { buildHref, pageNum, str } from "@/lib/params";
@@ -29,7 +29,7 @@ export default async function AdminBooks({ searchParams }: PageProps<"/admin/boo
 
   const catJoin = category ? "book_categories!inner(category_id, category:categories(id, slug, name))" : "book_categories(category:categories(id, slug, name))";
   let query = db.from("books").select(
-    `id, slug, title, subtitle, author_id, description, pages, language, publisher, edition, file_key, file_size, file_name, cover_key, is_featured, is_published, download_count, created_at, updated_at, author:authors(id, slug, name), ${catJoin}`,
+    `id, slug, title, subtitle, author_id, description, pages, language, publisher, edition, file_key, file_size, file_name, cover_key, is_featured, is_published, download_count, volume_count, created_at, updated_at, author:authors(id, slug, name), ${catJoin}`,
     { count: "exact" },
   );
   if (q) query = query.ilike("search_text", `%${normalizeArabic(q).replace(/[%_]/g, "")}%`);
@@ -38,7 +38,7 @@ export default async function AdminBooks({ searchParams }: PageProps<"/admin/boo
   if (status === "draft") query = query.eq("is_published", false);
   if (status === "published") query = query.eq("is_published", true);
   if (status === "featured") query = query.eq("is_featured", true);
-  if (status === "nofile") query = query.is("file_key", null);
+  if (status === "nofile") query = query.is("file_key", null).eq("volume_count", 0);
   if (sort === "downloads") query = query.order("download_count", { ascending: false });
   else if (sort === "title") query = query.order("title");
   query = query.order("created_at", { ascending: false }).range((page - 1) * PER, page * PER - 1);
@@ -108,7 +108,7 @@ export default async function AdminBooks({ searchParams }: PageProps<"/admin/boo
                 </td>
                 <td className="px-4 py-3 text-muted">{b.author?.name || "—"}</td>
                 <td className="px-4 py-3 text-xs text-muted">{b.categories.map((c) => c.name).join("، ") || "—"}</td>
-                <td className="px-4 py-3 text-xs">{b.file_key ? <span className="text-brand-700">PDF {formatFileSize(b.file_size)}</span> : <span className="text-red-600">لا يوجد</span>}</td>
+                <td className="px-4 py-3 text-xs">{b.volume_count ? <span className="text-brand-700">PDF · {volumesLabel(b.volume_count)}</span> : b.file_key ? <span className="text-brand-700">PDF {formatFileSize(b.file_size)}</span> : <span className="text-red-600">لا يوجد</span>}</td>
                 <td className="px-4 py-3">{formatNumber(b.download_count)}</td>
                 <td className="px-4 py-3"><BookRowActions id={b.id} title={b.title} featured={b.is_featured} published={b.is_published} /></td>
               </tr>

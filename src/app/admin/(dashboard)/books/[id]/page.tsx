@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookForm } from "@/components/admin/BookForm";
 import { requireAdminPage } from "@/lib/auth";
-import { BOOK_SELECT, mapBook } from "@/lib/queries";
+import { BOOK_DETAIL_SELECT, mapBook } from "@/lib/queries";
 import type { Category } from "@/lib/types";
 import { bookUrl } from "@/lib/urls";
 
@@ -13,7 +13,7 @@ export default async function EditBook({ params, searchParams }: PageProps<"/adm
   const created = (await searchParams).created;
   const { db } = await requireAdminPage();
   const [bookRes, cats, authors] = await Promise.all([
-    db.from("books").select(BOOK_SELECT).eq("id", id).maybeSingle(),
+    db.from("books").select(BOOK_DETAIL_SELECT).eq("id", id).maybeSingle(),
     db.from("categories").select("*").order("sort_order"),
     db.from("authors").select("id, name").order("name").limit(5000),
   ]);

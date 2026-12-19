@@ -51,3 +51,16 @@ export const ARABIC_LETTERS = [
   "ا", "ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ", "ر", "ز", "س", "ش", "ص",
   "ض", "ط", "ظ", "ع", "غ", "ف", "ق", "ك", "ل", "م", "ن", "ه", "و", "ي",
 ];
+
+/** «مجلد واحد»، «مجلدان»، «٣ مجلدات»، «١٢ مجلداً». */
+export function volumesLabel(n: number): string {
+  if (n === 1) return "مجلد واحد";
+  if (n === 2) return "مجلدان";
+  if (n >= 3 && n <= 10) return `${formatNumber(n)} مجلدات`;
+  return `${formatNumber(n)} مجلداً`;
+}
+
+/** اسم المجلد للعرض: «المجلد ٣» أو «المجلد ٣: عنوانه». */
+export function volumeName(v: { volume_number: number; title: string | null }): string {
+  return `المجلد ${formatNumber(v.volume_number)}${v.title ? `: ${v.title}` : ""}`;
+}

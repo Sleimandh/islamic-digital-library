@@ -6,11 +6,11 @@ import { BookGrid } from "@/components/BookCard";
 import { FavoriteButton, ShareButton } from "@/components/BookActions";
 import { BookOpenIcon, DownloadIcon } from "@/components/icons";
 import { Breadcrumbs, SectionHeading } from "@/components/ui";
-import { formatDate, formatFileSize, formatNumber } from "@/lib/arabic";
+import { formatDate, formatFileSize, formatNumber, volumeName, volumesLabel } from "@/lib/arabic";
 import { SITE_NAME, SITE_URL } from "@/lib/env";
 import { buildHref, decodeSlug } from "@/lib/params";
 import { getBookBySlug, getRelatedBooks } from "@/lib/queries";
-import { authorUrl, bookUrl, coverUrl, downloadUrl } from "@/lib/urls";
+import { authorUrl, bookUrl, coverUrl, downloadUrl, readPageUrl } from "@/lib/urls";
 
 export const revalidate = 300;
 export async function generateStaticParams() {
@@ -36,7 +36,11 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
   if (!book) notFound();
   const related = await getRelatedBooks(book);
   const url = `${SITE_URL}${bookUrl(book.slug)}`;
-  const size = formatFileSize(book.file_size);
+  const volumes = book.volumes;
+  const multi = volumes.length > 0;
+  const size = formatFileSize(multi ? volumes.reduce((t, v) => t + (v.file_size || 0), 0) || null : book.file_size);
+  const volPages = volumes.reduce((t, v) => t + (v.pages || 0), 0);
+  const pages = book.pages || volPages || null;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -44,7 +48,7 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
     name: book.title,
     author: book.author ? { "@type": "Person", name: book.author.name, url: `${SITE_URL}${authorUrl(book.author.slug)}` } : undefined,
     inLanguage: "ar",
-    numberOfPages: book.pages || undefined,
+    numberOfPages: pages || undefined,
     bookFormat: "https://schema.org/EBook",
     genre: book.categories.map((c) => c.name),
     description: book.description || undefined,
@@ -62,10 +66,11 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
         <Link key={c.id} href={`/categories/${c.slug}`} className="rounded-full bg-brand-50 px-2.5 py-0.5 text-sm text-brand-700 hover:bg-brand-100">{c.name}</Link>
       ))}</span>
     ) : "—"],
-    ["عدد الصفحات", book.pages ? formatNumber(book.pages) : "غير محدد"],
+    ...(multi ? [["عدد المجلدات", volumesLabel(volumes.length)] as [string, React.ReactNode]] : []),
+    ["عدد الصفحات", pages ? formatNumber(pages) : "غير محدد"],
     ["اللغة", book.language],
     ["صيغة الملف", "PDF"],
-    ...(size ? [["حجم الملف", size] as [string, React.ReactNode]] : []),
+    ...(size ? [[multi ? "الحجم الإجمالي" : "حجم الملف", size] as [string, React.ReactNode]] : []),
     ...(book.publisher ? [["الناشر", book.publisher] as [string, React.ReactNode]] : []),
     ...(book.edition ? [["الطبعة", book.edition] as [string, React.ReactNode]] : []),
     ["عدد التحميلات", formatNumber(book.download_count)],
@@ -83,7 +88,16 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
       <article className="grid gap-10 lg:grid-cols-[300px_1fr]">
         <aside className="mx-auto w-full max-w-[300px] space-y-3">
           <BookCover title={book.title} author={book.author?.name} coverKey={book.cover_key} priority className="shadow-2xl" />
-          {book.file_key ? (
+          {multi ? (
+            <>
+              <a href="#volumes" className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 py-4 text-lg font-bold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-700">
+                <DownloadIcon /> تحميل المجلدات ({formatNumber(volumes.length)})
+              </a>
+              <Link href={readPageUrl(book.slug, volumes[0].volume_number)} className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-gold-500 bg-gold-100 px-4 py-3 font-semibold text-brand-900 hover:bg-gold-200/70">
+                <BookOpenIcon /> قراءة الكتاب أونلاين
+              </Link>
+            </>
+          ) : book.file_key ? (
             <>
               <a href={downloadUrl(book.id)} rel="nofollow" className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 py-4 text-lg font-bold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-700">
                 <DownloadIcon /> تحميل الكتاب مجاناً
@@ -119,6 +133,35 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
               </div>
             ))}
           </dl>
+
+          {multi && (
+            <section id="volumes" className="mt-10 scroll-mt-24">
+              <h2 className="mb-4 font-display text-2xl font-bold text-brand-900">مجلدات الكتاب</h2>
+              <p className="mb-4 text-sm text-muted">هذا الكتاب في {volumesLabel(volumes.length)}، لكل مجلد ملف PDF مستقل.</p>
+              <ol className="divide-y divide-gold-100 overflow-hidden rounded-2xl border border-gold-200 bg-white">
+                {volumes.map((v) => {
+                  const meta = [v.pages ? `${formatNumber(v.pages)} صفحة` : null, formatFileSize(v.file_size)].filter(Boolean).join(" · ");
+                  return (
+                    <li key={v.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 font-display text-lg font-bold text-brand-800">{formatNumber(v.volume_number)}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-brand-900">{volumeName(v)}</p>
+                        {meta && <p className="text-xs text-muted">{meta}</p>}
+                      </div>
+                      <div className="flex gap-2">
+                        <Link href={readPageUrl(book.slug, v.volume_number)} className="flex items-center gap-1.5 rounded-lg border border-gold-300 bg-white px-3 py-2 text-sm font-semibold text-brand-900 hover:bg-gold-100">
+                          <BookOpenIcon width={16} height={16} /> قراءة
+                        </Link>
+                        <a href={downloadUrl(book.id, v.volume_number)} rel="nofollow" className="flex items-center gap-1.5 rounded-lg bg-brand-800 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                          <DownloadIcon width={16} height={16} /> تحميل
+                        </a>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
 
           {book.description && (
             <section className="mt-10">

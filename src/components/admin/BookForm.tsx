@@ -6,12 +6,26 @@ import { useState } from "react";
 import { quickAddAuthor, saveBook } from "@/app/admin/(dashboard)/actions";
 import { Field, Progress, inputCls } from "@/components/admin/fields";
 import { guessPdfPages, uploadToR2 } from "@/components/admin/upload";
-import { formatFileSize } from "@/lib/arabic";
+import { formatFileSize, formatNumber, volumesLabel } from "@/lib/arabic";
 import { categoryTree } from "@/lib/category-tree";
 import type { Book, Category } from "@/lib/types";
 import { coverUrl } from "@/lib/urls";
 
 type AuthorOpt = { id: string; name: string };
+
+/** صف مجلد في النموذج: إما ملف محفوظ (file_key) أو ملف جديد سيُرفع (file). */
+type VolRow = {
+  uid: string;
+  title: string;
+  file_key: string | null;
+  file_size: number | null;
+  file_name: string | null;
+  pages: number | null;
+  file: File | null;
+};
+
+const newUid = () => Math.random().toString(36).slice(2);
+const byName = (a: File, b: File) => a.name.localeCompare(b.name, "ar", { numeric: true });
 
 export function BookForm({ book, categories, authors: initialAuthors }: { book?: Book; categories: Category[]; authors: AuthorOpt[] }) {
   const router = useRouter();
@@ -27,6 +41,49 @@ export function BookForm({ book, categories, authors: initialAuthors }: { book?:
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [multi, setMulti] = useState(Boolean(book?.volumes.length));
+  const [vols, setVols] = useState<VolRow[]>(() =>
+    (book?.volumes || []).map((v) => ({ uid: v.id, title: v.title || "", file_key: v.file_key, file_size: v.file_size, file_name: v.file_name, pages: v.pages, file: null })),
+  );
+
+  function toggleMulti(on: boolean) {
+    setMulti(on);
+    // تحويل كتاب بملف واحد إلى مجلدات: يصبح ملفه الحالي المجلد الأول
+    if (on && !vols.length && book?.file_key) {
+      setVols([{ uid: newUid(), title: "", file_key: book.file_key, file_size: book.file_size, file_name: book.file_name, pages: book.pages, file: null }]);
+    }
+  }
+
+  async function addVolumeFiles(list: FileList | null) {
+    const files = [...(list || [])].filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name)).sort(byName);
+    if (!files.length) return;
+    const rows: VolRow[] = files.map((f) => ({ uid: newUid(), title: "", file_key: null, file_size: f.size, file_name: f.name, pages: null, file: f }));
+    setVols((v) => [...v, ...rows]);
+    if (!title) setTitle(files[0].name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s*\d+\s*$/, "").trim());
+    for (const r of rows) {
+      const n = await guessPdfPages(r.file!);
+      if (n) setVols((v) => v.map((x) => (x.uid === r.uid ? { ...x, pages: n } : x)));
+    }
+  }
+
+  async function replaceVolumeFile(uid: string, f: File | null) {
+    if (!f) return;
+    setVols((v) => v.map((x) => (x.uid === uid ? { ...x, file: f, file_key: null, file_size: f.size, file_name: f.name, pages: null } : x)));
+    const n = await guessPdfPages(f);
+    if (n) setVols((v) => v.map((x) => (x.uid === uid ? { ...x, pages: n } : x)));
+  }
+
+  const updateVol = (uid: string, patch: Partial<VolRow>) => setVols((v) => v.map((x) => (x.uid === uid ? { ...x, ...patch } : x)));
+  const removeVol = (uid: string) => setVols((v) => v.filter((x) => x.uid !== uid));
+  function moveVol(i: number, d: -1 | 1) {
+    setVols((v) => {
+      const j = i + d;
+      if (j < 0 || j >= v.length) return v;
+      const next = [...v];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  }
 
   async function onPdf(f: File | null) {
     setPdf(f);
@@ -58,10 +115,29 @@ export function BookForm({ book, categories, authors: initialAuthors }: { book?:
     setError(null);
     setSaved(null);
     const fd = new FormData(e.currentTarget);
-    if (!book?.file_key && !pdf) return setError("يرجى اختيار ملف PDF للكتاب.");
+    if (multi && !vols.length) return setError("أضف ملف PDF لمجلد واحد على الأقل.");
+    if (!multi && !book?.file_key && !pdf) return setError("يرجى اختيار ملف PDF للكتاب.");
     setBusy(true);
     try {
-      if (pdf) {
+      if (multi) {
+        const out = [];
+        for (let i = 0; i < vols.length; i++) {
+          const v = vols[i];
+          let key = v.file_key;
+          if (v.file) {
+            const label = `رفع المجلد ${formatNumber(i + 1)} من ${formatNumber(vols.length)}`;
+            setProgress({ label, pct: 0 });
+            key = await uploadToR2(v.file, "pdf", (pct) => setProgress({ label, pct }));
+            // لا يُعاد رفع الملف إن فشل حفظ لاحق وأعاد المشرف المحاولة
+            updateVol(v.uid, { file: null, file_key: key });
+          }
+          out.push({ title: v.title.trim(), file_key: key, file_size: v.file_size, file_name: v.file_name, pages: v.pages });
+        }
+        fd.set("volumes_mode", "on");
+        fd.set("volumes", JSON.stringify(out));
+        const total = vols.reduce((t, v) => t + (v.pages || 0), 0);
+        if (!fd.get("pages") && total) fd.set("pages", String(total));
+      } else if (pdf) {
         setProgress({ label: "رفع ملف PDF", pct: 0 });
         const key = await uploadToR2(pdf, "pdf", (pct) => setProgress({ label: "رفع ملف PDF", pct }));
         fd.set("file_key", key);
@@ -149,7 +225,7 @@ export function BookForm({ book, categories, authors: initialAuthors }: { book?:
           <textarea name="description" rows={6} defaultValue={book?.description || ""} className={inputCls} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="عدد الصفحات" hint="يُقدَّر تلقائياً من الملف إن أمكن">
+          <Field label="عدد الصفحات" hint={multi ? "يُحسب من مجموع صفحات المجلدات إن تُرك فارغاً" : "يُقدَّر تلقائياً من الملف إن أمكن"}>
             <input name="pages" type="number" min={1} value={pages} onChange={(e) => setPages(e.target.value)} className={inputCls} />
           </Field>
           <Field label="اللغة"><input name="language" defaultValue={book?.language || "العربية"} className={inputCls} /></Field>
@@ -160,6 +236,51 @@ export function BookForm({ book, categories, authors: initialAuthors }: { book?:
 
       <div className="space-y-5">
         <div className="space-y-3 rounded-2xl border border-gold-200 bg-white p-5">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-brand-50 p-1 text-sm font-semibold" role="radiogroup" aria-label="نوع الملف">
+            {([[false, "ملف واحد"], [true, "عدة مجلدات"]] as const).map(([val, label]) => (
+              <button key={label} type="button" role="radio" aria-checked={multi === val} onClick={() => toggleMulti(val)}
+                className={`rounded-lg px-3 py-2 transition ${multi === val ? "bg-white text-brand-900 shadow-sm" : "text-brand-700 hover:text-brand-900"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {multi ? (
+            <>
+              <p className="text-sm font-semibold">مجلدات الكتاب (PDF) *</p>
+              <p className="text-xs text-muted">لكتاب كبير مقسّم إلى عدة ملفات. يُرقَّم كل مجلد حسب ترتيبه هنا، ويمكن اختيار عدة ملفات دفعة واحدة.</p>
+              {vols.length > 0 && (
+                <ol className="space-y-2">
+                  {vols.map((v, i) => (
+                    <li key={v.uid} className="space-y-2 rounded-xl border border-gold-200 bg-paper p-3">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-800 text-xs font-bold text-white">{formatNumber(i + 1)}</span>
+                        <input value={v.title} onChange={(e) => updateVol(v.uid, { title: e.target.value })} placeholder={`المجلد ${formatNumber(i + 1)} (عنوان اختياري)`}
+                          aria-label={`عنوان المجلد ${i + 1}`} className={`${inputCls} py-1.5`} />
+                      </div>
+                      <p className="truncate text-xs text-muted" title={v.file_name || ""}>
+                        {v.file ? "جديد: " : ""}{v.file_name || "book.pdf"}{v.file_size ? ` · ${formatFileSize(v.file_size)}` : ""}{v.pages ? ` · ${formatNumber(v.pages)} صفحة` : ""}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <button type="button" onClick={() => moveVol(i, -1)} disabled={i === 0} aria-label="نقل لأعلى" className="rounded-md border border-gold-200 bg-white px-2 py-1 hover:bg-brand-50 disabled:opacity-40">↑</button>
+                        <button type="button" onClick={() => moveVol(i, 1)} disabled={i === vols.length - 1} aria-label="نقل لأسفل" className="rounded-md border border-gold-200 bg-white px-2 py-1 hover:bg-brand-50 disabled:opacity-40">↓</button>
+                        <label className="cursor-pointer rounded-md border border-gold-200 bg-white px-2 py-1 hover:bg-brand-50">
+                          استبدال الملف
+                          <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => replaceVolumeFile(v.uid, e.target.files?.[0] || null)} />
+                        </label>
+                        <button type="button" onClick={() => removeVol(v.uid)} className="mr-auto rounded-md px-2 py-1 text-red-700 hover:bg-red-50">حذف</button>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-gold-400 px-3 py-3 text-sm font-semibold text-brand-800 hover:bg-brand-50">
+                + إضافة {vols.length ? "مجلدات أخرى" : "ملفات المجلدات"}
+                <input type="file" accept="application/pdf" multiple className="sr-only" onChange={(e) => { addVolumeFiles(e.target.files); e.target.value = ""; }} />
+              </label>
+              {vols.length > 0 && <p className="text-xs text-muted">المجموع: {volumesLabel(vols.length)}</p>}
+            </>
+          ) : (
+          <>
           <p className="text-sm font-semibold">ملف الكتاب (PDF) {book?.file_key ? "" : "*"}</p>
           {book?.file_key && !pdf && (
             <p className="rounded-lg bg-brand-50 p-2 text-xs text-brand-800">الملف الحالي: {book.file_name || "book.pdf"} ({formatFileSize(book.file_size)})</p>
@@ -167,6 +288,9 @@ export function BookForm({ book, categories, authors: initialAuthors }: { book?:
           <input type="file" accept="application/pdf" onChange={(e) => onPdf(e.target.files?.[0] || null)}
             className="block w-full text-sm file:ml-3 file:rounded-lg file:border-0 file:bg-brand-800 file:px-4 file:py-2 file:text-white" />
           {pdf && <p className="text-xs text-muted">{pdf.name} · {formatFileSize(pdf.size)}</p>}
+          {book?.volumes.length ? <p className="text-xs text-gold-700">عند الحفظ بملف واحد تُحذف مجلدات الكتاب الحالية ({volumesLabel(book.volumes.length)}).</p> : null}
+          </>
+          )}
         </div>
 
         <div className="space-y-3 rounded-2xl border border-gold-200 bg-white p-5">

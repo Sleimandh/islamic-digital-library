@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { downloadFileName, getBookFile, isBot } from "@/lib/book-file";
+import { downloadFileName, getBookFile, parseVolume, isBot } from "@/lib/book-file";
 import { isR2Configured, presignDownload } from "@/lib/r2";
 import { getPublicClient } from "@/lib/supabase/public";
 
@@ -12,11 +12,11 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/download/[id]">) {
   const { id } = await ctx.params;
-  const book = await getBookFile(id);
+  const book = await getBookFile(id, parseVolume(req.nextUrl.searchParams.get("v")));
   if (!book) return NextResponse.json({ error: "الكتاب غير موجود" }, { status: 404 });
   if (!isR2Configured) return NextResponse.json({ error: "التخزين غير مهيأ" }, { status: 503 });
 
-  const url = await presignDownload(book.file_key, downloadFileName(book.title), "attachment");
+  const url = await presignDownload(book.file_key, downloadFileName(book.title, book.volume), "attachment");
 
   // لا نحتسب تحميلات الزواحف، ولا نسمح لفشل العداد بتعطيل التحميل
   if (!isBot(req.headers.get("user-agent"))) {
