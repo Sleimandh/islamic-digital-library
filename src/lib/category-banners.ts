@@ -24,6 +24,42 @@ export type CategoryBanner = {
 };
 
 export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
+  "fiqh": {
+    title: "الفقه",
+    src: "/banners/fiqh-v1.webp",
+    srcSmall: "/banners/fiqh-v1-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
+  "usul-al-fiqh": {
+    title: "أصول الفقه",
+    src: "/banners/usul-al-fiqh-v1.webp",
+    srcSmall: "/banners/usul-al-fiqh-v1-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
+  "hadith": {
+    title: "الحديث",
+    src: "/banners/hadith-v1.webp",
+    srcSmall: "/banners/hadith-v1-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
+  "mustalah-al-hadith": {
+    title: "مصطلح الحديث",
+    src: "/banners/mustalah-al-hadith-v1.webp",
+    srcSmall: "/banners/mustalah-al-hadith-v1-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
+  "tajweed": {
+    title: "التجويد",
+    src: "/banners/tajweed-v1.webp",
+    srcSmall: "/banners/tajweed-v1-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
+  "arabic-language": {
+    title: "اللغة العربية",
+    src: "/banners/arabic-language-v1.webp",
+    srcSmall: "/banners/arabic-language-v1-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
   "seerah": {
     title: "السيرة النبوية",
     src: "/banners/seerah-v3.webp",
