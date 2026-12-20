@@ -97,4 +97,11 @@ export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
     srcSmall: "/banners/refuting-sorcery-sm.webp",
     intrinsic: { width: 2172, height: 724 },
   },
+  "refuting-sects": {
+    title: "الرد على الفرق الإسلامية",
+    src: "/banners/refuting-sects.webp",
+    srcSmall: "/banners/refuting-sects-sm.webp",
+    intrinsic: { width: 1671, height: 941 },
+    desktopMaxHeight: 520,
+  },
 };
