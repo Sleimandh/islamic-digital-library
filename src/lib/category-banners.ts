@@ -19,6 +19,12 @@ export type CategoryBanner = {
 };
 
 export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
+  "islamic-medicine": {
+    title: "الطب الإسلامي",
+    src: "/banners/islamic-medicine.webp",
+    srcSmall: "/banners/islamic-medicine-sm.webp",
+    intrinsic: { width: 1774, height: 887 },
+  },
   "refuting-ahbash": {
     title: "الرد على فرقة الأحباش",
     src: "/banners/refuting-ahbash.webp",
