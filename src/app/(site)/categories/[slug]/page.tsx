@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { BookGrid } from "@/components/BookCard";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { CategoryHero } from "@/components/CategoryHero";
+import { CategoryQuote } from "@/components/CategoryQuote";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState, PageHeader, Pagination, SortTabs } from "@/components/ui";
 import { formatNumber } from "@/lib/arabic";
 import { CATEGORY_BANNERS } from "@/lib/category-banners";
+import { CATEGORY_QUOTES } from "@/lib/category-quotes";
 import { buildHref, pageNum, str } from "@/lib/params";
 import { PAGE_SIZE, getCategoryById, getCategoryBySlug, getCategoryCounts, getSubcategories, searchBooks } from "@/lib/queries";
 import type { BookSort } from "@/lib/types";
@@ -51,12 +53,13 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
   const href = (p: Record<string, string | number>) => buildHref(`/categories/${cat.slug}`, { sort, page, ...p });
 
   const banner = CATEGORY_BANNERS[cat.slug];
+  const quote = CATEGORY_QUOTES[cat.slug];
 
   return (
     <>
       {banner && <CategoryHero banner={banner} />}
-      <PageHeader title={cat.name} subtitle={cat.description} breadcrumbs={crumbs}>
-        <div className="mt-8 max-w-2xl"><SearchBar size="md" category={cat.slug} /></div>
+      <PageHeader title={cat.name} subtitle={cat.description} breadcrumbs={crumbs} aside={quote && <CategoryQuote quote={quote} />}>
+        <div className={quote ? "mt-8" : "mt-8 max-w-2xl"}><SearchBar size="md" category={cat.slug} /></div>
       </PageHeader>
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         {subcategories.length > 0 && (
