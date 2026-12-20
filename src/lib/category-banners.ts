@@ -12,6 +12,11 @@ export type CategoryBanner = {
    */
   intrinsic?: { width: number; height: number };
   /**
+   * أبعاد نسخة الهاتف إن كانت بنسبة مختلفة عن نسخة الكمبيوتر
+   * (مثلاً لافتة عريضة 3:1 للكمبيوتر، ونسخة 2:1 للهاتف حتى يبقى العنوان مقروءاً).
+   */
+  smallIntrinsic?: { width: number; height: number };
+  /**
    * أقصى ارتفاع (بالبكسل) على الشاشات المتوسطة فما فوق، للافتات الأطول من المعتاد.
    * تُعرض الصورة كاملة في الوسط وتُملأ الجوانب بنسخة مموّهة منها.
    */
@@ -21,51 +26,52 @@ export type CategoryBanner = {
 export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
   "seerah": {
     title: "السيرة النبوية",
-    src: "/banners/seerah.webp",
-    srcSmall: "/banners/seerah-sm.webp",
-    intrinsic: { width: 1774, height: 887 },
-    desktopMaxHeight: 520,
+    src: "/banners/seerah-v2.webp",
+    srcSmall: "/banners/seerah-v2-sm.webp",
+    intrinsic: { width: 1774, height: 591 },
+    smallIntrinsic: { width: 1200, height: 600 },
   },
   "aqeedah": {
     title: "العقيدة",
-    src: "/banners/aqeedah.webp",
-    srcSmall: "/banners/aqeedah-sm.webp",
-    intrinsic: { width: 1774, height: 887 },
-    desktopMaxHeight: 520,
+    src: "/banners/aqeedah-v2.webp",
+    srcSmall: "/banners/aqeedah-v2-sm.webp",
+    intrinsic: { width: 1774, height: 591 },
+    smallIntrinsic: { width: 1200, height: 600 },
   },
   "tazkiyah": {
     title: "تزكية النفس",
-    src: "/banners/tazkiyah.webp",
-    srcSmall: "/banners/tazkiyah-sm.webp",
-    intrinsic: { width: 1774, height: 887 },
-    desktopMaxHeight: 520,
+    src: "/banners/tazkiyah-v2.webp",
+    srcSmall: "/banners/tazkiyah-v2-sm.webp",
+    intrinsic: { width: 1774, height: 591 },
+    smallIntrinsic: { width: 1200, height: 600 },
   },
   "ulum-al-tafsir": {
     title: "علوم التفسير",
-    src: "/banners/ulum-al-tafsir.webp",
-    srcSmall: "/banners/ulum-al-tafsir-sm.webp",
-    intrinsic: { width: 1774, height: 887 },
-    desktopMaxHeight: 520,
+    src: "/banners/ulum-al-tafsir-v2.webp",
+    srcSmall: "/banners/ulum-al-tafsir-v2-sm.webp",
+    intrinsic: { width: 1774, height: 591 },
+    smallIntrinsic: { width: 1200, height: 600 },
   },
   "history": {
     title: "التاريخ",
-    src: "/banners/history.webp",
-    srcSmall: "/banners/history-sm.webp",
-    intrinsic: { width: 1774, height: 887 },
-    desktopMaxHeight: 520,
+    src: "/banners/history-v2.webp",
+    srcSmall: "/banners/history-v2-sm.webp",
+    intrinsic: { width: 1774, height: 591 },
+    smallIntrinsic: { width: 1200, height: 600 },
   },
   "tafsir": {
     title: "تفاسير القرآن",
-    src: "/banners/tafsir.webp",
-    srcSmall: "/banners/tafsir-sm.webp",
-    intrinsic: { width: 1774, height: 887 },
-    desktopMaxHeight: 520,
+    src: "/banners/tafsir-v2.webp",
+    srcSmall: "/banners/tafsir-v2-sm.webp",
+    intrinsic: { width: 1774, height: 591 },
+    smallIntrinsic: { width: 1200, height: 600 },
   },
   "islamic-medicine": {
     title: "الطب الإسلامي",
-    src: "/banners/islamic-medicine.webp",
-    srcSmall: "/banners/islamic-medicine-sm.webp",
-    intrinsic: { width: 1774, height: 887 },
+    src: "/banners/islamic-medicine-v2.webp",
+    srcSmall: "/banners/islamic-medicine-v2-sm.webp",
+    intrinsic: { width: 1774, height: 591 },
+    smallIntrinsic: { width: 1200, height: 600 },
   },
   "refuting-ahbash": {
     title: "الرد على فرقة الأحباش",
