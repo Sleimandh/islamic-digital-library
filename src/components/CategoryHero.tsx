@@ -6,6 +6,36 @@ export function CategoryHero({ banner }: { banner: CategoryBanner }) {
   // لافتة جاهزة بعنوانها: تُعرض كاملة بنسبتها الأصلية، بلا قص ولا نص مكرر.
   if (banner.intrinsic) {
     const { width, height } = banner.intrinsic;
+
+    // لافتة أطول من المعتاد: كاملة على الهاتف، ومحدودة الارتفاع على الشاشات الأكبر
+    // مع خلفية مموّهة من الصورة نفسها تملأ الجانبين.
+    if (banner.desktopMaxHeight) {
+      const style = {
+        "--hero-lg": `url(${banner.src})`,
+        "--hero-max-h": `${banner.desktopMaxHeight}px`,
+      } as CSSProperties;
+      return (
+        <section style={style} className="relative isolate w-full overflow-hidden bg-brand-950">
+          <div
+            aria-hidden
+            className="absolute inset-0 -z-10 hidden scale-110 bg-(image:--hero-lg) bg-cover bg-center opacity-60 blur-2xl md:block"
+          />
+          <div aria-hidden className="absolute inset-0 -z-10 hidden bg-black/30 md:block" />
+          <picture>
+            <source media="(min-width: 768px)" srcSet={banner.src} />
+            <img
+              src={banner.srcSmall}
+              alt={banner.title}
+              width={width}
+              height={height}
+              fetchPriority="high"
+              className="mx-auto block h-auto w-full md:max-h-(--hero-max-h) md:w-auto md:shadow-[0_0_40px_rgba(0,0,0,0.6)]"
+            />
+          </picture>
+        </section>
+      );
+    }
+
     return (
       <section className="w-full bg-brand-950">
         <picture>
