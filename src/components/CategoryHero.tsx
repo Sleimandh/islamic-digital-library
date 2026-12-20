@@ -36,17 +36,19 @@ export function CategoryHero({ banner }: { banner: CategoryBanner }) {
       );
     }
 
+    // تملأ عرض الصفحة من الحافة إلى الحافة على كل المقاسات، بلا فراغات جانبية.
+    const small = banner.smallIntrinsic ?? { width, height };
     return (
       <section className="w-full bg-brand-950">
         <picture>
-          <source media="(min-width: 768px)" srcSet={banner.src} />
+          <source media="(min-width: 768px)" srcSet={banner.src} width={width} height={height} />
           <img
             src={banner.srcSmall}
             alt={banner.title}
-            width={width}
-            height={height}
+            width={small.width}
+            height={small.height}
             fetchPriority="high"
-            className="mx-auto block h-auto w-full 2xl:max-h-[640px] 2xl:w-auto"
+            className="block h-auto w-full"
           />
         </picture>
       </section>
