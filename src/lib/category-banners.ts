@@ -11,6 +11,11 @@ export type CategoryBanner = {
    * دون قص ودون نص إضافي فوقها. القيمة هي أبعاد الصورة الأصلية.
    */
   intrinsic?: { width: number; height: number };
+  /**
+   * أقصى ارتفاع (بالبكسل) على الشاشات المتوسطة فما فوق، للافتات الأطول من المعتاد.
+   * تُعرض الصورة كاملة في الوسط وتُملأ الجوانب بنسخة مموّهة منها.
+   */
+  desktopMaxHeight?: number;
 };
 
 export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
@@ -65,6 +70,31 @@ export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
     title: "الرد على الإخوان المسلمين",
     src: "/banners/refuting-muslim-brotherhood.webp",
     srcSmall: "/banners/refuting-muslim-brotherhood-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
+  "refuting-christians": {
+    title: "الرد على النصارى",
+    src: "/banners/refuting-christians.webp",
+    srcSmall: "/banners/refuting-christians-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
+  "refuting-atheists": {
+    title: "الرد على الملحدين",
+    src: "/banners/refuting-atheists.webp",
+    srcSmall: "/banners/refuting-atheists-sm.webp",
+    intrinsic: { width: 2172, height: 724 },
+  },
+  "refuting-hindus-buddhists": {
+    title: "الرد على الهندوس والبوذية",
+    src: "/banners/refuting-hindus-buddhists.webp",
+    srcSmall: "/banners/refuting-hindus-buddhists-sm.webp",
+    intrinsic: { width: 1672, height: 941 },
+    desktopMaxHeight: 520,
+  },
+  "refuting-sorcery": {
+    title: "الرد على السحرة والمشعوذين",
+    src: "/banners/refuting-sorcery.webp",
+    srcSmall: "/banners/refuting-sorcery-sm.webp",
     intrinsic: { width: 2172, height: 724 },
   },
 };
