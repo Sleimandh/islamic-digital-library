@@ -20,14 +20,31 @@ export function SectionHeading({ title, subtitle, href, linkLabel = "عرض ال
   );
 }
 
-export function PageHeader({ title, subtitle, children, breadcrumbs }: { title: string; subtitle?: ReactNode; children?: ReactNode; breadcrumbs?: { href: string; label: string }[] }) {
+export function PageHeader({ title, subtitle, children, breadcrumbs, aside }: { title: string; subtitle?: ReactNode; children?: ReactNode; breadcrumbs?: { href: string; label: string }[]; aside?: ReactNode }) {
+  const main = (
+    <>
+      {breadcrumbs && <Breadcrumbs items={breadcrumbs} light />}
+      <h1 className="font-display text-3xl font-bold sm:text-4xl">{title}</h1>
+      {subtitle && <div className="mt-3 max-w-3xl text-brand-100/85 leading-8">{subtitle}</div>}
+    </>
+  );
   return (
     <section className="pattern-bg text-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-        {breadcrumbs && <Breadcrumbs items={breadcrumbs} light />}
-        <h1 className="font-display text-3xl font-bold sm:text-4xl">{title}</h1>
-        {subtitle && <div className="mt-3 max-w-3xl text-brand-100/85 leading-8">{subtitle}</div>}
-        {children}
+        {aside ? (
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+            <div>
+              {main}
+              {children}
+            </div>
+            <div>{aside}</div>
+          </div>
+        ) : (
+          <>
+            {main}
+            {children}
+          </>
+        )}
       </div>
     </section>
   );
