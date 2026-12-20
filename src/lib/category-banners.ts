@@ -19,6 +19,48 @@ export type CategoryBanner = {
 };
 
 export const CATEGORY_BANNERS: Record<string, CategoryBanner> = {
+  "seerah": {
+    title: "السيرة النبوية",
+    src: "/banners/seerah.webp",
+    srcSmall: "/banners/seerah-sm.webp",
+    intrinsic: { width: 1774, height: 887 },
+    desktopMaxHeight: 520,
+  },
+  "aqeedah": {
+    title: "العقيدة",
+    src: "/banners/aqeedah.webp",
+    srcSmall: "/banners/aqeedah-sm.webp",
+    intrinsic: { width: 1774, height: 887 },
+    desktopMaxHeight: 520,
+  },
+  "tazkiyah": {
+    title: "تزكية النفس",
+    src: "/banners/tazkiyah.webp",
+    srcSmall: "/banners/tazkiyah-sm.webp",
+    intrinsic: { width: 1774, height: 887 },
+    desktopMaxHeight: 520,
+  },
+  "ulum-al-tafsir": {
+    title: "علوم التفسير",
+    src: "/banners/ulum-al-tafsir.webp",
+    srcSmall: "/banners/ulum-al-tafsir-sm.webp",
+    intrinsic: { width: 1774, height: 887 },
+    desktopMaxHeight: 520,
+  },
+  "history": {
+    title: "التاريخ",
+    src: "/banners/history.webp",
+    srcSmall: "/banners/history-sm.webp",
+    intrinsic: { width: 1774, height: 887 },
+    desktopMaxHeight: 520,
+  },
+  "tafsir": {
+    title: "تفاسير القرآن",
+    src: "/banners/tafsir.webp",
+    srcSmall: "/banners/tafsir-sm.webp",
+    intrinsic: { width: 1774, height: 887 },
+    desktopMaxHeight: 520,
+  },
   "islamic-medicine": {
     title: "الطب الإسلامي",
     src: "/banners/islamic-medicine.webp",
