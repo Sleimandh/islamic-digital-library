@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { deleteObject } from "@/lib/r2";
 import { uniqueSlug } from "@/lib/slug";
+import { parseYouTubeUrl } from "@/lib/youtube";
 
 export type ActionResult = { ok: boolean; error?: string; id?: string; slug?: string };
 
@@ -204,6 +205,48 @@ export async function deleteAuthor(id: string): Promise<ActionResult> {
   const { error } = await db.from("authors").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   await deleteObject(a?.photo_key);
+  refreshPublic();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- الشروح المرئية
+export async function saveVideo(form: FormData): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const id = s(form.get("id"), 64);
+  const title = s(form.get("title"), 300);
+  if (!title) return { ok: false, error: "عنوان الشرح مطلوب" };
+  const ref = parseYouTubeUrl(s(form.get("url"), 500) || "");
+  if (!ref) return { ok: false, error: "رابط يوتيوب غير صالح" };
+  const category_id = Number(form.get("category_id")) || null;
+  const book_id = s(form.get("book_id"), 64);
+  if (!category_id && !book_id) return { ok: false, error: "اختر قسماً أو كتاباً يظهر فيه الشرح" };
+
+  const record = {
+    ...ref, title, category_id, book_id,
+    scholar: s(form.get("scholar"), 200),
+    sort_order: Math.trunc(Number(form.get("sort_order"))) || 0,
+    is_published: form.get("is_published") === "on",
+  };
+  const { error } = id
+    ? await db.from("videos").update(record).eq("id", id)
+    : await db.from("videos").insert(record);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true };
+}
+
+export async function setVideoPublished(id: string, value: boolean): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const { error } = await db.from("videos").update({ is_published: value }).eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true };
+}
+
+export async function deleteVideo(id: string): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const { error } = await db.from("videos").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
   refreshPublic();
   return { ok: true };
 }

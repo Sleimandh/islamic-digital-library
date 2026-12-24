@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookIcon, ChartIcon, MailIcon, PlusIcon, UploadIcon, UserIcon } from "@/components/icons";
+import { BookIcon, ChartIcon, MailIcon, PlayIcon, PlusIcon, UploadIcon, UserIcon } from "@/components/icons";
 
 const ITEMS = [
   { href: "/admin", label: "الإحصاءات", icon: ChartIcon, exact: true },
@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/books/new", label: "إضافة كتاب", icon: PlusIcon },
   { href: "/admin/books/bulk", label: "رفع جماعي", icon: UploadIcon },
   { href: "/admin/authors", label: "المؤلفون", icon: UserIcon },
+  { href: "/admin/videos", label: "الشروح المرئية", icon: PlayIcon },
   { href: "/admin/messages", label: "الاقتراحات والرسائل", icon: MailIcon },
 ];
 

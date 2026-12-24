@@ -6,10 +6,11 @@ import { BookGrid } from "@/components/BookCard";
 import { FavoriteButton, ShareButton } from "@/components/BookActions";
 import { BookOpenIcon, DownloadIcon } from "@/components/icons";
 import { Breadcrumbs, SectionHeading } from "@/components/ui";
+import { VideoGrid } from "@/components/VideoGrid";
 import { formatDate, formatFileSize, formatNumber, volumeName, volumesLabel } from "@/lib/arabic";
 import { SITE_NAME, SITE_URL } from "@/lib/env";
 import { buildHref, decodeSlug } from "@/lib/params";
-import { getBookBySlug, getRelatedBooks } from "@/lib/queries";
+import { getBookBySlug, getBookVideos, getRelatedBooks } from "@/lib/queries";
 import { authorUrl, bookUrl, coverUrl, downloadUrl, readPageUrl } from "@/lib/urls";
 
 export const revalidate = 300;
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/books/[slug]">): 
 export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
   const book = await getBookBySlug(decodeSlug((await params).slug));
   if (!book) notFound();
-  const related = await getRelatedBooks(book);
+  const [related, videos] = await Promise.all([getRelatedBooks(book), getBookVideos(book.id)]);
   const url = `${SITE_URL}${bookUrl(book.slug)}`;
   const volumes = book.volumes;
   const multi = volumes.length > 0;
@@ -169,6 +170,13 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
               <div className="prose-ar text-ink/90">
                 {book.description.split(/\n+/).map((p, i) => <p key={i}>{p}</p>)}
               </div>
+            </section>
+          )}
+
+          {videos.length > 0 && (
+            <section className="mt-10">
+              <h2 className="mb-4 font-display text-2xl font-bold text-brand-900">شروح مرئية للكتاب</h2>
+              <VideoGrid videos={videos} showBook={false} gridClassName="sm:grid-cols-2" />
             </section>
           )}
         </div>

@@ -4,13 +4,15 @@ import { BookGrid } from "@/components/BookCard";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { CategoryHero } from "@/components/CategoryHero";
 import { CategoryQuote } from "@/components/CategoryQuote";
+import { VideoGrid } from "@/components/VideoGrid";
 import { SearchBar } from "@/components/SearchBar";
-import { EmptyState, PageHeader, Pagination, SortTabs } from "@/components/ui";
+import { EmptyState, PageHeader, Pagination, SectionHeading, SortTabs } from "@/components/ui";
 import { formatNumber } from "@/lib/arabic";
 import { CATEGORY_BANNERS } from "@/lib/category-banners";
 import { CATEGORY_QUOTES } from "@/lib/category-quotes";
+import { LEARNING_SLUG } from "@/lib/category-tree";
 import { buildHref, pageNum, str } from "@/lib/params";
-import { PAGE_SIZE, getCategoryById, getCategoryBySlug, getCategoryCounts, getSubcategories, searchBooks } from "@/lib/queries";
+import { PAGE_SIZE, getCategoryById, getCategoryBySlug, getCategoryCounts, getSectionVideos, getSubcategories, searchBooks } from "@/lib/queries";
 import type { BookSort } from "@/lib/types";
 
 
@@ -18,8 +20,9 @@ export async function generateMetadata({ params }: PageProps<"/categories/[slug]
   const { slug } = await params;
   const cat = await getCategoryBySlug(slug);
   if (!cat) return {};
+  const learning = cat.slug === LEARNING_SLUG || cat.slug.startsWith("learn-");
   return {
-    title: `كتب ${cat.name} PDF`,
+    title: learning ? `${cat.name}: كتب وشروح مرئية` : `كتب ${cat.name} PDF`,
     description: cat.description || `تحميل كتب ${cat.name} مجاناً بصيغة PDF.`,
     alternates: { canonical: `/categories/${cat.slug}` },
   };
@@ -44,6 +47,8 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
     getSubcategories(cat.id),
     cat.parent_id ? getCategoryById(cat.parent_id) : Promise.resolve(null),
   ]);
+  const isLearningSection = parent?.slug === LEARNING_SLUG;
+  const videos = isLearningSection ? await getSectionVideos(cat.id) : [];
   const counts = subcategories.length ? await getCategoryCounts() : {};
   const crumbs = [
     { href: "/categories", label: "التصنيفات" },
@@ -68,12 +73,24 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
             <CategoryGrid categories={subcategories} counts={counts} gridClassName="grid-cols-2 sm:grid-cols-3" />
           </section>
         )}
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-muted">{subcategories.length > 0 && <span className="font-display font-bold text-brand-900">كل الكتب · </span>}{formatNumber(total)} كتاب</p>
-          <SortTabs current={sort} options={SORTS} makeHref={(s) => href({ sort: s, page: 1 })} />
-        </div>
-        {books.length ? <BookGrid books={books} priorityCount={6} /> : <EmptyState title="لا توجد كتب في هذا التصنيف بعد" />}
-        <Pagination page={page} total={total} pageSize={PAGE_SIZE} makeHref={(p) => href({ page: p })} />
+        {isLearningSection && page === 1 && (
+          <section className="mb-14">
+            <SectionHeading title="شروح العلماء" subtitle="دروس مرئية في شرح كتب هذا القسم" />
+            {videos.length ? <VideoGrid videos={videos} /> : <EmptyState title="ستُضاف الشروح المرئية قريباً" />}
+          </section>
+        )}
+        {/* الصفحة الرئيسية لطلب العلم مدخل للأقسام فقط، والكتب داخل كل قسم */}
+        {cat.slug !== LEARNING_SLUG && (
+          <>
+            {isLearningSection && <SectionHeading title="كتب القسم" />}
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <p className="text-muted">{subcategories.length > 0 && <span className="font-display font-bold text-brand-900">كل الكتب · </span>}{formatNumber(total)} كتاب</p>
+              <SortTabs current={sort} options={SORTS} makeHref={(s) => href({ sort: s, page: 1 })} />
+            </div>
+            {books.length ? <BookGrid books={books} priorityCount={6} /> : <EmptyState title="لا توجد كتب في هذا التصنيف بعد" />}
+            <Pagination page={page} total={total} pageSize={PAGE_SIZE} makeHref={(p) => href({ page: p })} />
+          </>
+        )}
       </div>
     </>
   );
