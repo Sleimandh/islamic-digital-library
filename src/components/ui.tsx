@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Ornament } from "@/components/Ornament";
 import { BookIcon, ChevronLeft, ChevronRight } from "@/components/icons";
 import { toArabicDigits } from "@/lib/arabic";
 
 export function SectionHeading({ title, subtitle, href, linkLabel = "عرض الكل" }: { title: string; subtitle?: string; href?: string; linkLabel?: string }) {
   return (
-    <div className="mb-8 flex items-end justify-between gap-4">
+    <div data-reveal className="mb-8 flex items-end justify-between gap-4">
       <div>
         <h2 className="font-display text-2xl font-bold text-brand-900 sm:text-3xl">{title}</h2>
         <div className="mt-2 h-0.5 w-16 bg-gradient-to-l from-gold-500 to-transparent" />
@@ -29,8 +30,9 @@ export function PageHeader({ title, subtitle, children, breadcrumbs, aside }: { 
     </>
   );
   return (
-    <section className="pattern-bg text-white">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
+    <section className="pattern-bg relative overflow-hidden text-white">
+      <Ornament className="-left-40 -top-32 h-[26rem] w-[26rem] opacity-15 sm:-left-24 sm:h-[32rem] sm:w-[32rem]" />
+      <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
         {aside ? (
           <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
             <div>

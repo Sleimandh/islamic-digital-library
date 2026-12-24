@@ -23,7 +23,7 @@ export function AuthorAvatar({ author, size = "md" }: { author: Pick<Author, "na
 export function AuthorCard({ author }: { author: Author & { book_count?: number } }) {
   const years = [author.birth_year, author.death_year].filter(Boolean).join(" – ");
   return (
-    <Link href={authorUrl(author.slug)} className="flex items-center gap-4 rounded-2xl border border-gold-200 bg-white p-4 transition hover:border-gold-400 hover:shadow-md">
+    <Link data-reveal href={authorUrl(author.slug)} className="flex items-center gap-4 rounded-2xl border border-gold-200 bg-white p-4 transition duration-300 ease-out hover:-translate-y-1 hover:border-gold-400 hover:shadow-lg">
       <AuthorAvatar author={author} />
       <div className="min-w-0">
         <p className="font-display text-lg font-bold text-brand-900 line-clamp-1">{author.name}</p>

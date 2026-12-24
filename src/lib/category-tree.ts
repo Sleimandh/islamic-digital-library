@@ -33,7 +33,8 @@ const ICON_ALIASES: Record<string, string> = {
   "learn-mustalah": "mustalah-al-hadith", "learn-tafsir": "tafsir", "learn-ulum-al-quran": "ulum-al-tafsir",
   "learn-tajweed": "tajweed", "learn-arabic": "arabic-language", "learn-seerah": "seerah", "learn-tazkiyah": "tazkiyah",
 };
+export const categoryIconSlug = (slug: string) => ICON_ALIASES[slug] ?? slug;
 export const categoryIconSrc = (slug: string) => {
-  const icon = ICON_ALIASES[slug] ?? slug;
+  const icon = categoryIconSlug(slug);
   return `/icons/categories/${CATEGORY_ICON_SLUGS.has(icon) ? icon : "misc"}.svg`;
 };

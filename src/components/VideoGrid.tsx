@@ -7,7 +7,7 @@ export function VideoGrid({ videos, showBook = true, gridClassName = "sm:grid-co
   return (
     <div className={`grid gap-6 ${gridClassName}`}>
       {videos.map((v) => (
-        <article key={v.id} className="flex flex-col overflow-hidden rounded-2xl border border-gold-200 bg-white">
+        <article key={v.id} data-reveal className="flex flex-col overflow-hidden rounded-2xl border border-gold-200 bg-white">
           <VideoPlayer title={v.title} youtube_id={v.youtube_id} playlist_id={v.playlist_id} />
           <div className="flex flex-1 flex-col gap-1.5 p-4">
             <h3 className="font-display text-lg font-bold leading-snug text-brand-900">{v.title}</h3>

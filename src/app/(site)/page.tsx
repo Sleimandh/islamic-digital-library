@@ -2,11 +2,14 @@ import Link from "next/link";
 import { AuthorCard } from "@/components/AuthorCard";
 import { BookGrid } from "@/components/BookCard";
 import { CategoryGrid } from "@/components/CategoryGrid";
+import { LearningFeature } from "@/components/LearningFeature";
+import { GoldDust, Ornament } from "@/components/Ornament";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState, SectionHeading } from "@/components/ui";
 import { formatNumber } from "@/lib/arabic";
+import { LEARNING_SLUG } from "@/lib/category-tree";
 import { SITE_NAME, SITE_URL } from "@/lib/env";
-import { getAuthors, getBooks, getCategories, getCategoryCounts, getLibraryStats } from "@/lib/queries";
+import { getAuthors, getBooks, getCategories, getCategoryCounts, getLibraryStats, getSubcategories } from "@/lib/queries";
 
 export const revalidate = 300;
 
@@ -20,6 +23,11 @@ export default async function HomePage() {
     getAuthors({ featured: true, limit: 8 }),
     getLibraryStats(),
   ]);
+
+  // «طلب العلم الشرعي» له قسم مستقل بارز، فلا يتكرر في شبكة التصنيفات
+  const learning = categories.find((c) => c.slug === LEARNING_SLUG);
+  const learningSections = learning ? await getSubcategories(learning.id) : [];
+  const libraryCategories = categories.filter((c) => c.slug !== LEARNING_SLUG);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -40,7 +48,10 @@ export default async function HomePage() {
 
       {/* البطل */}
       <section className="pattern-bg relative overflow-hidden text-white">
-        <div className="mx-auto max-w-5xl px-4 pb-20 pt-16 text-center sm:px-6 sm:pt-24">
+        <Ornament className="-right-40 -top-40 h-[30rem] w-[30rem] opacity-20 sm:-right-32 sm:h-[38rem] sm:w-[38rem]" />
+        <Ornament reverse className="-bottom-56 -left-48 h-[28rem] w-[28rem] opacity-15 sm:h-[36rem] sm:w-[36rem]" />
+        <GoldDust />
+        <div className={`rise-in relative mx-auto max-w-5xl px-4 pt-16 text-center sm:px-6 sm:pt-24 ${learning ? "pb-36 sm:pb-44" : "pb-20"}`}>
           <p className="mb-4 font-display text-lg text-gold-300">بسم الله الرحمن الرحيم</p>
           <h1 className="font-display text-5xl font-bold leading-tight sm:text-7xl">{SITE_NAME}</h1>
           <p className="mt-3 font-display text-xl text-gold-300">مكتبة إسلامية رقمية</p>
@@ -57,12 +68,18 @@ export default async function HomePage() {
             <span>تحميل مجاني بلا تسجيل</span>
           </div>
         </div>
-        <div className="h-3 bg-gradient-to-l from-gold-600 via-gold-400 to-gold-600 opacity-70" />
+        <div className="relative h-3 bg-gradient-to-l from-gold-600 via-gold-400 to-gold-600 opacity-70" />
       </section>
+
+      {learning && (
+        <div className="relative z-10 mx-auto -mt-28 max-w-7xl px-3 sm:-mt-32 sm:px-6">
+          <LearningFeature category={learning} sections={learningSections} counts={counts} />
+        </div>
+      )}
 
       <div className="mx-auto max-w-7xl space-y-20 px-4 py-16 sm:px-6">
         {/* تعريف */}
-        <section className="grid items-center gap-8 rounded-3xl border border-gold-200 bg-beige p-8 sm:p-12 lg:grid-cols-[1fr_2fr]">
+        <section data-reveal className="grid items-center gap-8 rounded-3xl border border-gold-200 bg-beige p-8 sm:p-12 lg:grid-cols-[1fr_2fr]">
           <div className="text-center lg:text-right">
             <p className="font-display text-5xl text-gold-600">۞</p>
             <h2 className="mt-3 font-display text-3xl font-bold text-brand-900">عن المكتبة</h2>
@@ -90,7 +107,7 @@ export default async function HomePage() {
 
         <section>
           <SectionHeading title="تصفّح التصنيفات" subtitle="اختر الباب الذي تريده من أبواب العلم" href="/categories" linkLabel="كل التصنيفات" />
-          <CategoryGrid categories={categories} counts={counts} authorCount={stats.authors} />
+          <CategoryGrid categories={libraryCategories} counts={counts} authorCount={stats.authors} />
         </section>
 
         <section>
