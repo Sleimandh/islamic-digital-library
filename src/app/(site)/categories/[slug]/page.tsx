@@ -6,6 +6,8 @@ import { CategoryHero } from "@/components/CategoryHero";
 import { CategoryQuote } from "@/components/CategoryQuote";
 import { LearningMedallion } from "@/components/LearningMedallion";
 import { LearningSections } from "@/components/LearningSections";
+import { SubjectHub } from "@/components/SubjectHub";
+import { TestCallout } from "@/components/TestCallout";
 import { VideoGrid } from "@/components/VideoGrid";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState, PageHeader, Pagination, SectionHeading, SortTabs } from "@/components/ui";
@@ -13,8 +15,9 @@ import { formatNumber } from "@/lib/arabic";
 import { CATEGORY_BANNERS } from "@/lib/category-banners";
 import { CATEGORY_QUOTES } from "@/lib/category-quotes";
 import { LEARNING_SLUG } from "@/lib/category-tree";
+import { LEVELS } from "@/lib/learning";
 import { buildHref, pageNum, str } from "@/lib/params";
-import { PAGE_SIZE, getCategoryById, getCategoryBySlug, getCategoryCounts, getSectionVideos, getSubcategories, searchBooks } from "@/lib/queries";
+import { PAGE_SIZE, getCategoryBySlug, getCategoryContext, getCategoryCounts, getSectionLevels, getSubcategories, searchBooks } from "@/lib/queries";
 import type { BookSort } from "@/lib/types";
 
 
@@ -39,29 +42,24 @@ const SORTS = [
 export default async function CategoryPage({ params, searchParams }: PageProps<"/categories/[slug]">) {
   const { slug } = await params;
   const sp = await searchParams;
-  const cat = await getCategoryBySlug(slug);
-  if (!cat) notFound();
+  const ctx = await getCategoryContext(slug);
+  if (!ctx) notFound();
+  const { cat, crumbs, isSubject } = ctx;
 
   const sort = (SORTS.some((s) => s.value === str(sp, "sort")) ? str(sp, "sort") : "newest") as BookSort;
   const page = pageNum(sp);
-  const [{ books, total }, subcategories, parent] = await Promise.all([
+  const [{ books, total }, subcategories, levels] = await Promise.all([
     searchBooks({ category: cat.slug, sort, page }),
     getSubcategories(cat.id),
-    cat.parent_id ? getCategoryById(cat.parent_id) : Promise.resolve(null),
+    isSubject && page === 1 ? getSectionLevels(cat.id) : Promise.resolve({ books: [], videos: [] }),
   ]);
-  const isLearningSection = parent?.slug === LEARNING_SLUG;
-  const videos = isLearningSection ? await getSectionVideos(cat.id) : [];
+  const { videos } = levels;
   const counts = subcategories.length ? await getCategoryCounts() : {};
-  const crumbs = [
-    { href: "/categories", label: "التصنيفات" },
-    ...(parent ? [{ href: `/categories/${parent.slug}`, label: parent.name }] : []),
-    { href: `/categories/${cat.slug}`, label: cat.name },
-  ];
   const href = (p: Record<string, string | number>) => buildHref(`/categories/${cat.slug}`, { sort, page, ...p });
 
   const banner = CATEGORY_BANNERS[cat.slug];
   const quote = CATEGORY_QUOTES[cat.slug];
-  const isLearning = isLearningSection || cat.slug === LEARNING_SLUG;
+  const isLearning = isSubject || cat.slug === LEARNING_SLUG;
   const aside = quote ? <CategoryQuote quote={quote} />
     : isLearning ? <div className="hidden lg:block"><LearningMedallion slug={cat.slug} shared className="mx-auto w-64" /></div>
     : undefined;
@@ -81,7 +79,15 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
               : <CategoryGrid categories={subcategories} counts={counts} gridClassName="grid-cols-2 sm:grid-cols-3" />}
           </section>
         )}
-        {isLearningSection && page === 1 && (
+        {isSubject && page === 1 && (
+          <SubjectHub
+            category={cat}
+            books={LEVELS.map(({ level }) => levels.books.filter((b) => b.level === level).length)}
+            videos={LEVELS.map(({ level }) => videos.filter((v) => v.level === level).length)}
+          />
+        )}
+        {!isSubject && page === 1 && <TestCallout category={cat} className="mb-10" />}
+        {isSubject && page === 1 && (
           <section className="mb-14">
             <SectionHeading title="شروح العلماء" subtitle="دروس مرئية في شرح كتب هذا القسم" />
             {videos.length ? <VideoGrid videos={videos} /> : <EmptyState title="ستُضاف الشروح المرئية قريباً" />}
@@ -90,7 +96,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
         {/* الصفحة الرئيسية لطلب العلم مدخل للأقسام فقط، والكتب داخل كل قسم */}
         {cat.slug !== LEARNING_SLUG && (
           <>
-            {isLearningSection && <SectionHeading title="كتب القسم" />}
+            {isSubject && <SectionHeading title="كتب القسم" />}
             <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
               <p className="text-muted">{subcategories.length > 0 && <span className="font-display font-bold text-brand-900">كل الكتب · </span>}{formatNumber(total)} كتاب</p>
               <SortTabs current={sort} options={SORTS} makeHref={(s) => href({ sort: s, page: 1 })} />

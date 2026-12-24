@@ -29,3 +29,6 @@ export const EditIcon = (p: P) => (<svg {...base(p)}><path d="M12 20h9" /><path 
 export const PlayIcon = (p: P) => (<svg {...base(p)} fill="currentColor"><path d="M8 5v14l11-7Z" /></svg>);
 export const PlusIcon = (p: P) => (<svg {...base(p)}><path d="M12 5v14M5 12h14" /></svg>);
 export const LogoutIcon = (p: P) => (<svg {...base(p)}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></svg>);
+export const QuizIcon = (p: P) => (<svg {...base(p)}><path d="M9 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3" /><rect x="9" y="2.5" width="6" height="3.5" rx="1" /><path d="m8.5 13.5 2.4 2.4 4.6-5" /></svg>);
+export const CardsIcon = (p: P) => (<svg {...base(p)}><rect x="3" y="7" width="13" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3" /><path d="M7 12h5M7 16h3" /></svg>);
+export const CheckIcon = (p: P) => (<svg {...base(p)}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>);

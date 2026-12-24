@@ -259,6 +259,34 @@ h1, h2, h3, .font-display {
 .shine-button:hover { transform: translate3d(0, -3px, 0); }
 .shine-button:active { transform: scale(0.96); }
 
+/* ---------- الاختبارات والبطاقات التعليمية ---------- */
+.step-in { animation: step-in 0.45s var(--ease-out-soft); }
+@keyframes step-in {
+  from { opacity: 0; transform: translate3d(-28px, 0, 0); }
+}
+.pop-in { animation: pop-in 0.6s var(--ease-out-soft) backwards; }
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.82); }
+}
+.bar-fill {
+  transform-origin: right;
+  transition: transform 0.5s var(--ease-out-soft);
+}
+
+.flip-card { perspective: 1600px; }
+.flip-card-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.65s var(--ease-out-soft);
+}
+.flip-card[data-flipped="true"] .flip-card-inner { transform: rotateY(180deg); }
+.flip-card-face {
+  grid-area: 1 / 1;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.flip-card-back { transform: rotateY(180deg); }
+
 /* ---------- الانتقال بين الصفحات ---------- */
 ::view-transition {
   pointer-events: none;
