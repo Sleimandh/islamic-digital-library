@@ -35,7 +35,7 @@ export function Header({ categories }: { categories: Pick<Category, "slug" | "na
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-gold-200/60 bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
+    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-40 border-b border-gold-200/60 bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Logo />
 
@@ -54,7 +54,7 @@ export function Header({ categories }: { categories: Pick<Category, "slug" | "na
                 </button>
                 {catsOpen && (
                   <div className="absolute right-0 top-full w-[34rem] pt-2">
-                    <div className="grid grid-cols-3 gap-1 rounded-xl border border-gold-200 bg-white p-3 shadow-xl">
+                    <div className="menu-in grid grid-cols-3 gap-1 rounded-xl border border-gold-200 bg-white p-3 shadow-xl">
                       {categories.map((c) => (
                         <Link key={c.slug} href={`/categories/${c.slug}`} className="rounded-md px-3 py-2 text-sm hover:bg-brand-50 hover:text-brand-700">
                           {c.name}
@@ -100,7 +100,7 @@ export function Header({ categories }: { categories: Pick<Category, "slug" | "na
 
       {open && (
         <div className="max-h-[calc(100vh-4.5rem)] overflow-y-auto border-t border-gold-200/60 bg-white lg:hidden">
-          <nav className="mx-auto max-w-7xl px-4 py-3" aria-label="قائمة الجوال">
+          <nav className="menu-in mx-auto max-w-7xl px-4 py-3" aria-label="قائمة الجوال">
             {NAV.filter((n) => n.href !== "/categories").map((item) => (
               <Link key={item.href} href={item.href} className="block rounded-md px-3 py-3 font-medium hover:bg-brand-50">
                 {item.label}

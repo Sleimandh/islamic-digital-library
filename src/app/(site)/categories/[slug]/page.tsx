@@ -4,6 +4,8 @@ import { BookGrid } from "@/components/BookCard";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { CategoryHero } from "@/components/CategoryHero";
 import { CategoryQuote } from "@/components/CategoryQuote";
+import { LearningMedallion } from "@/components/LearningMedallion";
+import { LearningSections } from "@/components/LearningSections";
 import { VideoGrid } from "@/components/VideoGrid";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState, PageHeader, Pagination, SectionHeading, SortTabs } from "@/components/ui";
@@ -59,18 +61,24 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
 
   const banner = CATEGORY_BANNERS[cat.slug];
   const quote = CATEGORY_QUOTES[cat.slug];
+  const isLearning = isLearningSection || cat.slug === LEARNING_SLUG;
+  const aside = quote ? <CategoryQuote quote={quote} />
+    : isLearning ? <div className="hidden lg:block"><LearningMedallion slug={cat.slug} shared className="mx-auto w-64" /></div>
+    : undefined;
 
   return (
     <>
       {banner && <CategoryHero banner={banner} />}
-      <PageHeader title={cat.name} subtitle={cat.description} breadcrumbs={crumbs} aside={quote && <CategoryQuote quote={quote} />}>
+      <PageHeader title={cat.name} subtitle={cat.description} breadcrumbs={crumbs} aside={aside}>
         <div className={quote ? "mt-8" : "mt-8 max-w-2xl"}><SearchBar size="md" category={cat.slug} /></div>
       </PageHeader>
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
         {subcategories.length > 0 && (
           <section className="mb-12">
             <h2 className="mb-5 font-display text-2xl font-bold text-brand-900">الأقسام</h2>
-            <CategoryGrid categories={subcategories} counts={counts} gridClassName="grid-cols-2 sm:grid-cols-3" />
+            {cat.slug === LEARNING_SLUG
+              ? <LearningSections sections={subcategories} counts={counts} />
+              : <CategoryGrid categories={subcategories} counts={counts} gridClassName="grid-cols-2 sm:grid-cols-3" />}
           </section>
         )}
         {isLearningSection && page === 1 && (

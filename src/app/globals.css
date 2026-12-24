@@ -86,3 +86,235 @@ h1, h2, h3, .font-display {
   outline: 2px solid var(--color-gold-500);
   outline-offset: 2px;
 }
+
+/* =====================================================================
+   الحركة: transform وopacity فقط، لتعمل على معالج الرسوم بسلاسة
+   ===================================================================== */
+:root {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ظهور العناصر عند التمرير (MotionObserver) */
+[data-rv="wait"] {
+  opacity: 0;
+}
+[data-rv="wait"],
+[data-rv="in"] {
+  transition: none !important;
+}
+[data-rv="in"] {
+  animation: reveal-in 0.75s var(--ease-out-soft) backwards;
+}
+@keyframes reveal-in {
+  from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.97); }
+}
+
+/* دخول متتابع لمحتوى واجهة الصفحة الرئيسية */
+.rise-in > * {
+  animation: rise-in 0.9s var(--ease-out-soft) backwards;
+}
+.rise-in > :nth-child(2) { animation-delay: 0.07s; }
+.rise-in > :nth-child(3) { animation-delay: 0.14s; }
+.rise-in > :nth-child(4) { animation-delay: 0.21s; }
+.rise-in > :nth-child(5) { animation-delay: 0.28s; }
+.rise-in > :nth-child(6) { animation-delay: 0.35s; }
+@keyframes rise-in {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+}
+
+.menu-in {
+  transform-origin: top;
+  animation: menu-in 0.28s var(--ease-out-soft);
+}
+@keyframes menu-in {
+  from { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.98); }
+}
+
+.spin-slow { animation: spin-slow 120s linear infinite; }
+.spin-slow-reverse { animation: spin-slow 150s linear infinite reverse; }
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+
+.dust {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--color-gold-400);
+  opacity: 0;
+  animation: dust 12s linear infinite;
+}
+@keyframes dust {
+  0% { opacity: 0; transform: translate3d(0, 30px, 0); }
+  25%, 65% { opacity: 0.65; }
+  100% { opacity: 0; transform: translate3d(24px, -130px, 0); }
+}
+
+[data-paused],
+[data-paused] * {
+  animation-play-state: paused !important;
+}
+
+/* ---------- لوحة «طلب العلم الشرعي» ---------- */
+.learning-panel {
+  background:
+    radial-gradient(60rem 30rem at 15% 0%, rgba(212, 178, 106, 0.2), transparent 65%),
+    radial-gradient(50rem 34rem at 90% 100%, rgba(35, 132, 95, 0.55), transparent 70%),
+    linear-gradient(200deg, #17634a 0%, #0d3f2f 45%, #062419 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(212, 178, 106, 0.6),
+    inset 0 0 0 7px rgba(6, 36, 25, 0.28),
+    inset 0 0 0 8px rgba(212, 178, 106, 0.22),
+    0 12px 24px -8px rgba(6, 36, 25, 0.35),
+    0 48px 80px -24px rgba(6, 36, 25, 0.6);
+}
+
+.medallion {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+}
+.medallion-float {
+  position: absolute;
+  inset: 0;
+  animation: float 6s ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+}
+@keyframes float {
+  0%, 100% { transform: translate3d(0, 3%, 0); }
+  50% { transform: translate3d(0, -3%, 0); }
+}
+.medallion-halo {
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(236, 207, 136, 0.42) 45%, transparent 70%);
+  opacity: 0.55;
+  transition: opacity 0.45s ease-out, transform 0.45s var(--ease-out-soft);
+}
+.medallion-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: spin-slow 48s linear infinite;
+}
+.medallion-disc {
+  position: absolute;
+  inset: 12.5%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 26%, var(--enamel-light), var(--enamel-dark) 82%);
+  box-shadow:
+    inset 0 0 0 2px rgba(236, 207, 136, 0.75),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.45),
+    0 10px 20px -6px rgba(0, 0, 0, 0.55);
+}
+.medallion-shine {
+  position: absolute;
+  inset: -20% 0;
+  background: linear-gradient(100deg, transparent 38%, rgba(255, 244, 214, 0.42) 50%, transparent 62%);
+  transform: translate3d(-110%, 0, 0);
+}
+.medallion-motif {
+  position: absolute;
+  inset: 11%;
+  width: 78%;
+  height: 78%;
+  transition: transform 0.5s var(--ease-out-soft);
+}
+
+.learning-tile {
+  transition: transform 0.4s var(--ease-out-soft), border-color 0.3s, box-shadow 0.4s;
+}
+.learning-tile:active { transform: scale(0.97); }
+@media (hover: hover) {
+  .learning-tile:hover { transform: translate3d(0, -6px, 0); }
+  .learning-tile:hover .medallion-motif { transform: scale(1.12) rotate(-4deg); }
+  .learning-tile:hover .medallion-halo { opacity: 1; transform: scale(1.1); }
+  .learning-tile:hover .medallion-shine {
+    transform: translate3d(110%, 0, 0);
+    transition: transform 0.8s var(--ease-out-soft);
+  }
+}
+
+.shine-button {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(100deg, #f7e6b4, #d4b26a 55%, #ecd08a);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.5);
+  transition: transform 0.35s var(--ease-out-soft);
+}
+.shine-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%);
+  transform: translate3d(-120%, 0, 0);
+  animation: shine 5s ease-in-out infinite;
+}
+@keyframes shine {
+  0%, 55% { transform: translate3d(-120%, 0, 0); }
+  100% { transform: translate3d(120%, 0, 0); }
+}
+.shine-button:hover { transform: translate3d(0, -3px, 0); }
+.shine-button:active { transform: scale(0.96); }
+
+/* ---------- الانتقال بين الصفحات ---------- */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.page) {
+  animation: none;
+}
+::view-transition-image-pair(.page) {
+  isolation: auto;
+}
+::view-transition-old(.page),
+::view-transition-new(.page) {
+  height: auto;
+  mix-blend-mode: normal;
+}
+::view-transition-old(.page) {
+  translate: 0 var(--page-scroll, 0px);
+  animation: page-out 0.14s ease-in both;
+}
+::view-transition-new(.page) {
+  animation: page-in 0.42s var(--ease-out-soft) 0.08s both;
+}
+@keyframes page-out {
+  to { opacity: 0; }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+}
+::view-transition-group(.morph) {
+  z-index: 5;
+  animation-duration: 0.5s;
+  animation-timing-function: var(--ease-out-soft);
+}
+::view-transition-group(site-header),
+::view-transition-group(suggest-button) {
+  z-index: 10;
+  animation: none;
+}
+::view-transition-old(site-header),
+::view-transition-old(suggest-button) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(suggest-button) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

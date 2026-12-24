@@ -7,9 +7,9 @@ import type { Book } from "@/lib/types";
 
 export function BookCard({ book, priority = false }: { book: Book; priority?: boolean }) {
   return (
-    <article className="group flex flex-col">
-      <Link href={bookUrl(book.slug)} className="block transition duration-300 group-hover:-translate-y-1">
-        <BookCover title={book.title} author={book.author?.name} coverKey={book.cover_key} priority={priority} className="group-hover:shadow-xl" />
+    <article data-reveal className="group flex flex-col">
+      <Link href={bookUrl(book.slug)} className="block transition duration-300 ease-out group-hover:-translate-y-2">
+        <BookCover title={book.title} author={book.author?.name} coverKey={book.cover_key} priority={priority} className="transition-shadow duration-300 group-hover:shadow-xl" />
       </Link>
       <div className="mt-3 flex flex-1 flex-col">
         <h3 className="font-display text-[17px] font-bold leading-snug text-brand-900">

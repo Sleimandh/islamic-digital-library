@@ -11,7 +11,8 @@ export function SuggestButton() {
   return (
     <Link
       href={buildHref("/suggest", { from: pathname })}
-      className="fixed bottom-5 left-5 z-30 flex items-center gap-2 rounded-full border border-gold-400 bg-brand-800 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-900/30 transition hover:bg-brand-700"
+      style={{ viewTransitionName: "suggest-button" }}
+      className="fixed bottom-5 left-5 z-30 flex items-center gap-2 rounded-full border border-gold-400 bg-brand-800 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-900/30 transition duration-300 ease-out hover:-translate-y-1 hover:bg-brand-700 active:scale-95"
     >
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />

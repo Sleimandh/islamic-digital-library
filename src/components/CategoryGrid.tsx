@@ -22,11 +22,12 @@ export function CategoryGrid({ categories, counts, authorCount, gridClassName = 
       {items.map((it) => (
         <Link
           key={it.href}
+          data-reveal
           href={it.href}
-          className={`group relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border px-3 py-6 text-center transition hover:-translate-y-0.5 hover:shadow-lg ${it.special ? "border-gold-400 bg-gold-100 hover:bg-gold-200/60" : "border-gold-200 bg-white hover:border-gold-400"}`}
+          className={`group relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border px-3 py-6 text-center transition duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl active:scale-[0.98] ${it.special ? "border-gold-400 bg-gold-100 hover:bg-gold-200/60" : "border-gold-200 bg-white hover:border-gold-400"}`}
         >
           <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-800 transition group-hover:bg-brand-700">
-            <Image src={it.icon} alt="" width={48} height={48} unoptimized className="h-12 w-12 transition group-hover:brightness-110" />
+            <Image src={it.icon} alt="" width={48} height={48} unoptimized className="h-12 w-12 transition duration-300 ease-out group-hover:scale-115" />
           </span>
           <span className="font-display text-lg font-bold text-brand-900">{it.name}</span>
           <span className="mt-1 text-xs text-muted">{formatNumber(it.count)} {it.unit}</span>

@@ -1,5 +1,7 @@
+import { ViewTransition } from "react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { MotionObserver } from "@/components/MotionObserver";
 import { SuggestButton } from "@/components/SuggestButton";
 import { getCategories } from "@/lib/queries";
 
@@ -14,9 +16,12 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         تخطَّ إلى المحتوى
       </a>
       <Header categories={nav} />
-      <main id="main" className="flex-1">{children}</main>
+      <ViewTransition default="page">
+        <main id="main" className="flex-1">{children}</main>
+      </ViewTransition>
       <Footer categories={nav} />
       <SuggestButton />
+      <MotionObserver />
     </>
   );
 }

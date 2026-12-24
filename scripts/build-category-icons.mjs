@@ -540,3 +540,55 @@ for (const [slug, body] of Object.entries(icons)) {
   writeFileSync(join(OUT, `${slug}.svg`), svg);
 }
 console.log(`wrote ${Object.keys(icons).length} icons to ${OUT}`);
+
+// ——— ميداليات «طلب العلم الشرعي» (public/icons/learn/) ———
+// الرسم وحده بخلفية شفافة ليُركَّب فوق قرص ملوّن (CSS) وحلقة زخرفية تدور ببطء.
+const LEARN_OUT = join(OUT, "..", "learn");
+const LEARN_MOTIFS = [
+  "learn-sharia", "aqeedah", "fiqh", "usul-al-fiqh", "hadith", "mustalah-al-hadith", "tafsir", "ulum-al-tafsir",
+  "tajweed", "arabic-language", "seerah", "tazkiyah",
+];
+const minify = (s) => s.replace(/\n\s*/g, "").replace(/>\s+</g, "><");
+
+/** نفس القالب بلا القرص والحلقتين. */
+const motif = (slug) =>
+  wrap(slug, icons[slug], { clipScene: slug === "seerah" }).replace(/<circle cx="32" cy="32" r="(?:31\.5|29\.6|27\.8)"[^>]*\/>\n/g, "");
+
+/** حلقة زخرفية: ثماني بتلات متشابكة ونقاط ذهبية. */
+function learnRing() {
+  const c = 60;
+  const petals = Array.from({ length: 16 }, (_, k) => {
+    const a = (k * Math.PI) / 8;
+    const [x1, y1] = pt(a - Math.PI / 8, 47, c, c);
+    const [x2, y2] = pt(a + Math.PI / 8, 47, c, c);
+    const [qx, qy] = pt(a, 65, c, c);
+    return `M${x1} ${y1}Q${qx} ${qy} ${x2} ${y2}`;
+  }).join("");
+  const dots = Array.from({ length: 16 }, (_, k) => {
+    const [x, y] = pt((k * Math.PI) / 8, 58, c, c);
+    return `<circle cx="${x}" cy="${y}" r="${k % 2 ? 0.9 : 1.5}"/>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdf0c4"/><stop offset=".35" stop-color="#d4b26a"/><stop offset=".65" stop-color="#a7832f"/><stop offset="1" stop-color="#eccf88"/></linearGradient></defs>
+<path d="${petals}" fill="none" stroke="url(#r)" stroke-width="1.2"/>
+<circle cx="60" cy="60" r="47" fill="none" stroke="url(#r)" stroke-width="1.6"/>
+<g fill="#d4b26a">${dots}</g>
+</svg>
+`;
+}
+
+/** نجمة ثمانية كبيرة بخطوط رفيعة لخلفيات الأقسام الداكنة. */
+function ornamentStar() {
+  const sq = (h, w, o) => [0, 22.5, 45, 67.5].map((d, i) =>
+    `<rect x="${-h}" y="${-h}" width="${2 * h}" height="${2 * h}" transform="rotate(${d})" stroke-width="${w}" opacity="${i % 2 ? o * 0.5 : o}"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400" width="400" height="400">
+<g fill="none" stroke="#d4b26a">${sq(136, 1.2, 1)}${sq(96, 1, 0.8)}${sq(58, 1, 0.7)}<circle r="193" stroke-width=".8"/><circle r="136" stroke-width=".6"/><circle r="41" stroke-width=".8"/></g>
+</svg>
+`;
+}
+
+mkdirSync(LEARN_OUT, { recursive: true });
+for (const slug of LEARN_MOTIFS) writeFileSync(join(LEARN_OUT, `${slug}.svg`), minify(motif(slug)));
+writeFileSync(join(LEARN_OUT, "ring.svg"), minify(learnRing()));
+writeFileSync(join(LEARN_OUT, "ornament.svg"), minify(ornamentStar()));
+console.log(`wrote ${LEARN_MOTIFS.length + 2} learning icons to ${LEARN_OUT}`);
