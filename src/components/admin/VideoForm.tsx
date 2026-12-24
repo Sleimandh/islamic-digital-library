@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveVideo } from "@/app/admin/(dashboard)/actions";
 import { Field, inputCls } from "@/components/admin/fields";
+import { LEVELS } from "@/lib/learning";
 import type { Video } from "@/lib/types";
 import { youTubeWatchUrl } from "@/lib/youtube";
 
@@ -57,6 +58,12 @@ export function VideoForm({ video, sections, books, defaultSection }: {
         <select name="book_id" defaultValue={video?.book_id || ""} className={inputCls}>
           <option value="">— بدون كتاب —</option>
           {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+        </select>
+      </Field>
+      <Field label="المستوى" hint="إن تُرك تلقائياً ظهر الشرح في مستوى كتابه داخل القسم">
+        <select name="level" defaultValue={video?.level ?? ""} className={inputCls}>
+          <option value="">تلقائي (مستوى الكتاب)</option>
+          {LEVELS.map((l) => <option key={l.level} value={l.level}>{l.name} ({l.label})</option>)}
         </select>
       </Field>
       <Field label="الترتيب" hint="الأصغر يظهر أولاً"><input name="sort_order" type="number" defaultValue={video?.sort_order ?? 0} className={inputCls} /></Field>

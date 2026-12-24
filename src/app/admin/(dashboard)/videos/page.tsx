@@ -54,7 +54,7 @@ export default async function AdminVideos({ searchParams }: PageProps<"/admin/vi
 
       <div className="overflow-x-auto rounded-xl border border-gold-200 bg-white">
         <table className="w-full min-w-[720px] text-sm">
-          <thead className="bg-beige text-right text-xs text-muted"><tr><th className="px-4 py-3">الشرح</th><th className="px-4 py-3">القسم</th><th className="px-4 py-3">الكتاب</th><th className="px-4 py-3">الحالة</th><th className="px-4 py-3"></th></tr></thead>
+          <thead className="bg-beige text-right text-xs text-muted"><tr><th className="px-4 py-3">الشرح</th><th className="px-4 py-3">القسم</th><th className="px-4 py-3">المستوى</th><th className="px-4 py-3">الكتاب</th><th className="px-4 py-3">الحالة</th><th className="px-4 py-3"></th></tr></thead>
           <tbody className="divide-y divide-gold-100">
             {videos.map((v) => (
               <tr key={v.id} className="hover:bg-paper">
@@ -63,12 +63,13 @@ export default async function AdminVideos({ searchParams }: PageProps<"/admin/vi
                   {v.scholar && <p className="text-xs text-muted">{v.scholar}</p>}
                 </td>
                 <td className="px-4 py-3">{(v.category_id && sectionName.get(v.category_id)) || "—"}</td>
+                <td className="px-4 py-3">{v.level ? formatNumber(v.level) : <span className="text-muted">تلقائي</span>}</td>
                 <td className="px-4 py-3">{v.book ? <Link href={bookUrl(v.book.slug)} target="_blank" className="hover:underline">{v.book.title}</Link> : "—"}</td>
                 <td className="px-4 py-3">{v.is_published ? "منشور" : <span className="text-muted">مخفي</span>}</td>
                 <td className="px-4 py-3"><VideoRowActions id={v.id} title={v.title} published={v.is_published} /></td>
               </tr>
             ))}
-            {videos.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-muted">لا توجد شروح هنا بعد</td></tr>}
+            {videos.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">لا توجد شروح هنا بعد</td></tr>}
           </tbody>
         </table>
       </div>

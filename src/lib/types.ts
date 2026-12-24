@@ -71,9 +71,39 @@ export type Video = {
   playlist_id: string | null;
   category_id: number | null;
   book_id: string | null;
+  /** فارغ: يأخذ الشرح مستوى كتابه في القسم. */
+  level: Level | null;
   sort_order: number;
   is_published: boolean;
   book: Pick<Book, "id" | "slug" | "title"> | null;
 };
 
 export type BookSort = "newest" | "downloads" | "title" | "relevance";
+
+/** مستوى الدراسة في أقسام «طلب العلم الشرعي». */
+export type Level = 1 | 2 | 3;
+
+export type QuestionInput = {
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string | null;
+};
+
+/** سؤال اختيار من متعدد. test: ‏0 التمهيدي (أو اختبار التصنيف)، و1–3 اختبارات المستويات. */
+export type QuizQuestion = QuestionInput & {
+  id: string;
+  category_id: number;
+  test: number;
+  sort_order: number;
+  is_published: boolean;
+};
+
+export type LearningCard = {
+  id: string;
+  category_id: number;
+  front: string;
+  back: string;
+  sort_order: number;
+  is_published: boolean;
+};

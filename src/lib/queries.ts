@@ -1,6 +1,7 @@
 import "server-only";
+import { LEARNING_SLUG } from "@/lib/category-tree";
 import { getPublicClient } from "@/lib/supabase/public";
-import type { Author, Book, BookSort, Category, Video } from "@/lib/types";
+import type { Author, Book, BookSort, Category, LearningCard, Level, QuizQuestion, Video } from "@/lib/types";
 
 export const PAGE_SIZE = 24;
 
@@ -11,7 +12,7 @@ export const BOOK_SELECT =
 export const BOOK_DETAIL_SELECT = `${BOOK_SELECT}, book_volumes(id, volume_number, title, file_key, file_size, file_name, pages)`;
 
 export const VIDEO_SELECT =
-  "id, title, scholar, youtube_id, playlist_id, category_id, book_id, sort_order, is_published, book:books(id, slug, title)";
+  "id, title, scholar, youtube_id, playlist_id, category_id, book_id, level, sort_order, is_published, book:books(id, slug, title)";
 
 type RawBook = Omit<Book, "categories" | "author" | "volumes"> & {
   book_volumes?: Book["volumes"];
@@ -161,6 +162,69 @@ export async function getSectionVideos(categoryId: number): Promise<Video[]> {
   const { data, error } = await db.rpc("section_videos", { p_category_id: categoryId }).select(VIDEO_SELECT);
   logError("sectionVideos", error);
   return (data as unknown as Video[]) || [];
+}
+
+/** كتب القسم الموزّعة على مستوياته الثلاثة (بترتيب المشرف)، وشروحه مع المستوى الذي تظهر فيه. */
+export async function getSectionLevels(categoryId: number) {
+  const db = getPublicClient();
+  if (!db) return { books: [], videos: [] };
+  const [books, videos] = await Promise.all([
+    db.rpc("section_level_books", { p_category_id: categoryId }),
+    getSectionVideos(categoryId),
+  ]);
+  logError("sectionLevels", books.error);
+  const rows = (books.data as { book_id: string; level: Level }[]) || [];
+  const levelOf = new Map(rows.map((r) => [r.book_id, r.level]));
+  return {
+    books: rows,
+    videos: videos.map((v) => ({ ...v, level: v.level ?? (v.book_id && levelOf.get(v.book_id)) ?? null }) as Video),
+  };
+}
+
+export const QUESTION_SELECT = "id, category_id, test, question, options, correct_index, explanation, sort_order, is_published";
+
+export async function getQuizQuestions(categoryId: number, test: number): Promise<QuizQuestion[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  const { data, error } = await db.from("quiz_questions").select(QUESTION_SELECT)
+    .eq("category_id", categoryId).eq("test", test).eq("is_published", true).order("sort_order").order("created_at");
+  logError("quizQuestions", error);
+  return (data as QuizQuestion[]) || [];
+}
+
+/** عدد الأسئلة المنشورة في كل اختبار من اختبارات التصنيف (الفهرس رقم الاختبار). */
+export async function getQuizCounts(categoryId: number): Promise<number[]> {
+  const counts = [0, 0, 0, 0];
+  const db = getPublicClient();
+  if (!db) return counts;
+  const { data, error } = await db.from("quiz_counts").select("test, published").eq("category_id", categoryId);
+  logError("quizCounts", error);
+  for (const r of (data as { test: number; published: number }[]) || []) counts[r.test] = r.published;
+  return counts;
+}
+
+export const CARD_SELECT = "id, category_id, front, back, sort_order, is_published";
+
+export async function getLearningCards(categoryId: number): Promise<LearningCard[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  const { data, error } = await db.from("learning_cards").select(CARD_SELECT)
+    .eq("category_id", categoryId).eq("is_published", true).order("sort_order").order("created_at");
+  logError("learningCards", error);
+  return (data as LearningCard[]) || [];
+}
+
+/** التصنيف مع أبيه، وهل هو قسم من أقسام «طلب العلم الشرعي». */
+export async function getCategoryContext(slug: string) {
+  const cat = await getCategoryBySlug(slug);
+  if (!cat) return null;
+  const parent = cat.parent_id ? await getCategoryById(cat.parent_id) : null;
+  const crumbs = [
+    { href: "/categories", label: "التصنيفات" },
+    ...(parent ? [{ href: `/categories/${parent.slug}`, label: parent.name }] : []),
+    { href: `/categories/${cat.slug}`, label: cat.name },
+  ];
+  return { cat, crumbs, isSubject: parent?.slug === LEARNING_SLUG };
 }
 
 export async function getBookVideos(bookId: string): Promise<Video[]> {

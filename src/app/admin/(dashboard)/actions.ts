@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { parseLevel } from "@/lib/learning";
 import { deleteObject } from "@/lib/r2";
 import { uniqueSlug } from "@/lib/slug";
+import type { QuestionInput } from "@/lib/types";
 import { parseYouTubeUrl } from "@/lib/youtube";
 
 export type ActionResult = { ok: boolean; error?: string; id?: string; slug?: string };
@@ -224,6 +226,7 @@ export async function saveVideo(form: FormData): Promise<ActionResult> {
   const record = {
     ...ref, title, category_id, book_id,
     scholar: s(form.get("scholar"), 200),
+    level: parseLevel(form.get("level")),
     sort_order: Math.trunc(Number(form.get("sort_order"))) || 0,
     is_published: form.get("is_published") === "on",
   };
@@ -246,6 +249,136 @@ export async function setVideoPublished(id: string, value: boolean): Promise<Act
 export async function deleteVideo(id: string): Promise<ActionResult> {
   const { db } = await requireAdmin();
   const { error } = await db.from("videos").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- مستويات الكتب في أقسام طلب العلم
+/** يضع الكتاب في مستوى من القسم (null يزيله من المستويات). الكتاب من خارج القسم يُضاف إليه أولاً. */
+export async function setBookLevel(categoryId: number, bookId: string, level: number | null, addToSection = false): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  if (level === null) {
+    const { error } = await db.from("section_book_levels").delete().eq("category_id", categoryId).eq("book_id", bookId);
+    if (error) return { ok: false, error: error.message };
+  } else {
+    if (!parseLevel(level)) return { ok: false, error: "مستوى غير صالح" };
+    if (addToSection) {
+      const { error } = await db.from("book_categories").upsert({ book_id: bookId, category_id: categoryId }, { ignoreDuplicates: true });
+      if (error) return { ok: false, error: error.message };
+    }
+    const { error } = await db.from("section_book_levels").upsert({ category_id: categoryId, book_id: bookId, level });
+    if (error) return { ok: false, error: error.message };
+  }
+  refreshPublic();
+  return { ok: true };
+}
+
+export async function setBookLevelOrder(categoryId: number, bookId: string, order: number): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const { error } = await db.from("section_book_levels").update({ sort_order: Math.trunc(order) || 0 }).eq("category_id", categoryId).eq("book_id", bookId);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- أسئلة الاختبارات
+function cleanQuestion(q: QuestionInput): QuestionInput | string {
+  const question = String(q.question ?? "").trim();
+  const options = (Array.isArray(q.options) ? q.options : []).map((o) => String(o ?? "").trim());
+  const explanation = String(q.explanation ?? "").trim() || null;
+  if (!question) return "نص السؤال مطلوب";
+  if (question.length > 1000) return "نص السؤال أطول من ١٠٠٠ حرف";
+  if (options.length < 2 || options.length > 6 || options.some((o) => !o)) return "لكل سؤال من خيارين إلى ستة خيارات غير فارغة";
+  if (!Number.isInteger(q.correct_index) || q.correct_index < 0 || q.correct_index >= options.length) return "حدّد الجواب الصحيح";
+  if (explanation && explanation.length > 2000) return "الشرح أطول من ٢٠٠٠ حرف";
+  return { question, options, correct_index: q.correct_index, explanation };
+}
+
+export async function addQuestions(categoryId: number, test: number, list: QuestionInput[]): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  if (!Array.isArray(list) || !list.length || list.length > 500) return { ok: false, error: "أضف من سؤال واحد إلى ٥٠٠ سؤال في المرة" };
+  const { data: last } = await db.from("quiz_questions").select("sort_order")
+    .eq("category_id", categoryId).eq("test", test).order("sort_order", { ascending: false }).limit(1).maybeSingle();
+  const next = (last?.sort_order ?? 0) + 1;
+  const rows = [];
+  for (const [i, raw] of list.entries()) {
+    const q = cleanQuestion(raw);
+    if (typeof q === "string") return { ok: false, error: list.length > 1 ? `السؤال ${i + 1}: ${q}` : q };
+    rows.push({ ...q, category_id: categoryId, test, sort_order: next + i });
+  }
+  const { error } = await db.from("quiz_questions").insert(rows);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true };
+}
+
+export async function updateQuestion(id: string, raw: QuestionInput, order: number): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const q = cleanQuestion(raw);
+  if (typeof q === "string") return { ok: false, error: q };
+  const { error } = await db.from("quiz_questions").update({ ...q, sort_order: Math.trunc(order) || 0 }).eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- البطاقات التعليمية
+type CardInput = { front: string; back: string };
+function cleanCard(c: CardInput): CardInput | string {
+  const front = String(c.front ?? "").trim();
+  const back = String(c.back ?? "").trim();
+  if (!front || !back) return "وجه البطاقة وظهرها مطلوبان";
+  if (front.length > 500) return "وجه البطاقة أطول من ٥٠٠ حرف";
+  if (back.length > 2000) return "ظهر البطاقة أطول من ٢٠٠٠ حرف";
+  return { front, back };
+}
+
+export async function addCards(categoryId: number, list: CardInput[]): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  if (!Array.isArray(list) || !list.length || list.length > 500) return { ok: false, error: "أضف من بطاقة واحدة إلى ٥٠٠ بطاقة في المرة" };
+  const { data: last } = await db.from("learning_cards").select("sort_order")
+    .eq("category_id", categoryId).order("sort_order", { ascending: false }).limit(1).maybeSingle();
+  const next = (last?.sort_order ?? 0) + 1;
+  const rows = [];
+  for (const [i, raw] of list.entries()) {
+    const c = cleanCard(raw);
+    if (typeof c === "string") return { ok: false, error: list.length > 1 ? `البطاقة ${i + 1}: ${c}` : c };
+    rows.push({ ...c, category_id: categoryId, sort_order: next + i });
+  }
+  const { error } = await db.from("learning_cards").insert(rows);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true };
+}
+
+export async function updateCard(id: string, raw: CardInput, order: number): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const c = cleanCard(raw);
+  if (typeof c === "string") return { ok: false, error: c };
+  const { error } = await db.from("learning_cards").update({ ...c, sort_order: Math.trunc(order) || 0 }).eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true };
+}
+
+// الأسئلة والبطاقات تشترك في النشر والحذف
+const STUDY_TABLES = { question: "quiz_questions", card: "learning_cards" } as const;
+export type StudyKind = keyof typeof STUDY_TABLES;
+
+export async function setStudyItemPublished(kind: StudyKind, id: string, value: boolean): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  if (!Object.hasOwn(STUDY_TABLES, kind)) return { ok: false, error: "طلب غير صالح" };
+  const { error } = await db.from(STUDY_TABLES[kind]).update({ is_published: value }).eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true };
+}
+
+export async function deleteStudyItem(kind: StudyKind, id: string): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  if (!Object.hasOwn(STUDY_TABLES, kind)) return { ok: false, error: "طلب غير صالح" };
+  const { error } = await db.from(STUDY_TABLES[kind]).delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   refreshPublic();
   return { ok: true };
