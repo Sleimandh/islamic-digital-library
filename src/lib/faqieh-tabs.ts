@@ -9,6 +9,6 @@ export type FaqiehTab = { value: string; label: string; type: "transcripts" | "m
 export const FAQIEH_TABS: FaqiehTab[] = [
   { value: "words", label: "داخل الكلام", type: "transcripts" },
   { value: "lessons", label: "عناوين الدروس", type: "media" },
-  { value: "books", label: "شروح الكتب", type: "playlists", kind: "book_reading" },
+  { value: "books", label: "كتب مقروءة ومشروحة", type: "playlists", kind: "book_reading" },
   { value: "series", label: "السلاسل العلمية", type: "playlists" },
 ];
