@@ -515,6 +515,21 @@ ${facetedStar(18, 13.8)}
 <path d="M32 36C37 32.8 43 32.8 49.2 34.2V47.2C43 45.8 37 45.8 32 49Z" fill="url(#g)"/>
 <path d="M32 36V49" stroke="${ENGRAVE}" stroke-width=".7" opacity=".6"/>
 <g fill="none" stroke="${ENGRAVE}" stroke-width=".6" opacity=".5"><path d="M17.8 37.6q6-1.2 11.4.6M17.8 40.8q6-1.2 11.4.6M17.8 44q6-1.2 11.4.6M34.8 38.2q5.4-1.8 11.4-.6M34.8 41.4q5.4-1.8 11.4-.6M34.8 44.6q5.4-1.8 11.4-.6"/></g>`,
+
+  // جرح وتعديل: سجلّ الرواة وعليه ختما التعديل (صح) والجرح (خطأ)
+  "jarh-wa-tadil": `
+<rect x="17" y="12" width="30" height="33" rx="2" fill="url(#g)"/>
+<rect x="43.4" y="12" width="3.6" height="33" rx="1.4" fill="url(#d)"/>
+<rect x="19.6" y="14.6" width="21.4" height="27.8" rx=".8" fill="none" stroke="${ENGRAVE}" stroke-width=".7" opacity=".5"/>
+<g stroke="${ENGRAVE}" stroke-width="1.3" stroke-linecap="round" opacity=".65"><path d="M27 19.4h11M27 24.4h11M27 29.4h11"/></g>
+<g fill="${ENGRAVE}" opacity=".7"><circle cx="23.2" cy="19.4" r="1.2"/><circle cx="23.2" cy="24.4" r="1.2"/><circle cx="23.2" cy="29.4" r="1.2"/></g>
+<path d="M18.2 13.2h24" stroke="${HI}" stroke-width=".6" opacity=".7"/>
+<circle cx="41.6" cy="42.6" r="8.4" fill="${ENGRAVE}"/>
+<circle cx="41.6" cy="42.6" r="7.4" fill="#1b6b4f" stroke="url(#g)" stroke-width="1.8"/>
+<path d="M37.8 42.8l2.8 3 5-6" fill="none" stroke="${HI}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="22.4" cy="42.6" r="8.4" fill="${ENGRAVE}"/>
+<circle cx="22.4" cy="42.6" r="7.4" fill="url(#d)" stroke="url(#g)" stroke-width="1.8"/>
+<path d="M19.4 39.6l6 6M25.4 39.6l-6 6" fill="none" stroke="${HI}" stroke-width="2.3" stroke-linecap="round"/>`,
 };
 
 mkdirSync(OUT, { recursive: true });
