@@ -1,6 +1,6 @@
 import "server-only";
 import { getPublicClient } from "@/lib/supabase/public";
-import type { Author, Book, BookSort, Category } from "@/lib/types";
+import type { Author, Book, BookSort, Category, Video } from "@/lib/types";
 
 export const PAGE_SIZE = 24;
 
@@ -9,6 +9,9 @@ export const BOOK_SELECT =
 
 /** صفحة الكتاب: مع المجلدات. */
 export const BOOK_DETAIL_SELECT = `${BOOK_SELECT}, book_volumes(id, volume_number, title, file_key, file_size, file_name, pages)`;
+
+export const VIDEO_SELECT =
+  "id, title, scholar, youtube_id, playlist_id, category_id, book_id, sort_order, is_published, book:books(id, slug, title)";
 
 type RawBook = Omit<Book, "categories" | "author" | "volumes"> & {
   book_volumes?: Book["volumes"];
@@ -51,25 +54,32 @@ export async function getSubcategories(parentId: number): Promise<Category[]> {
   return (data as Category[]) || [];
 }
 
-/** عدد الكتب المنشورة في كل تصنيف؛ التصنيف الأب يُحسب معه ما في تصنيفاته الفرعية (دون تكرار). */
+/** عدد الكتب المنشورة في كل تصنيف؛ التصنيف الأب يُحسب معه ما في تصنيفاته الفرعية، وقسم التعلّم ما في تصنيفه المقابل (دون تكرار). */
 export async function getCategoryCounts(): Promise<Record<number, number>> {
   const db = getPublicClient();
   if (!db) return {};
   const [links, cats] = await Promise.all([
     db.from("book_categories").select("book_id, category_id, books!inner(is_published)").eq("books.is_published", true),
-    db.from("categories").select("id, parent_id"),
+    db.from("categories").select("*"),
   ]);
   logError("categoryCounts", links.error);
-  const parentOf = new Map(((cats.data as { id: number; parent_id: number | null }[]) || []).map((c) => [c.id, c.parent_id]));
+  const all = (cats.data as Category[]) || [];
+  const parentOf = new Map(all.map((c) => [c.id, c.parent_id]));
+  const sectionsOf = new Map<number, number[]>();
+  for (const c of all) {
+    if (c.library_category_id) sectionsOf.set(c.library_category_id, [...(sectionsOf.get(c.library_category_id) || []), c.id]);
+  }
   const sets = new Map<number, Set<string>>();
   const add = (cat: number, book: string) => {
     if (!sets.has(cat)) sets.set(cat, new Set());
     sets.get(cat)!.add(book);
   };
   for (const row of (links.data as { book_id: string; category_id: number }[]) || []) {
-    add(row.category_id, row.book_id);
-    const parent = parentOf.get(row.category_id);
-    if (parent) add(parent, row.book_id);
+    for (const cat of [row.category_id, ...(sectionsOf.get(row.category_id) || [])]) {
+      add(cat, row.book_id);
+      const parent = parentOf.get(cat);
+      if (parent) add(parent, row.book_id);
+    }
   }
   return Object.fromEntries([...sets].map(([id, s]) => [id, s.size]));
 }
@@ -142,6 +152,24 @@ export async function searchBooks(opts: {
   if (rows.length === 0) return { books: [], total: 0 };
   const books = await getBooksByIds(rows.map((r) => r.id));
   return { books, total: Number(rows[0].total_count) };
+}
+
+/** شروح قسم من أقسام طلب العلم: المرتبطة به أو بأي كتاب معروض فيه. */
+export async function getSectionVideos(categoryId: number): Promise<Video[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc("section_videos", { p_category_id: categoryId }).select(VIDEO_SELECT);
+  logError("sectionVideos", error);
+  return (data as unknown as Video[]) || [];
+}
+
+export async function getBookVideos(bookId: string): Promise<Video[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  const { data, error } = await db.from("videos").select(VIDEO_SELECT)
+    .eq("book_id", bookId).eq("is_published", true).order("sort_order").order("created_at");
+  logError("bookVideos", error);
+  return (data as unknown as Video[]) || [];
 }
 
 export async function getBookBySlug(slug: string): Promise<Book | null> {

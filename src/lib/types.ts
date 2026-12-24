@@ -5,6 +5,8 @@ export type Category = {
   description: string | null;
   sort_order: number;
   parent_id: number | null;
+  /** أقسام «طلب العلم الشرعي»: تصنيف المكتبة الذي يستمد منه القسم كتبه. */
+  library_category_id?: number | null;
 };
 
 export type Author = {
@@ -58,6 +60,20 @@ export type Book = {
   categories: Pick<Category, "id" | "slug" | "name">[];
   /** مجلدات الكتاب مرتبة (فارغة للكتب ذات الملف الواحد أو عند عدم تحميلها في الاستعلام). */
   volumes: BookVolume[];
+};
+
+/** شرح مرئي من يوتيوب مرتبط بقسم أو كتاب أو بهما. */
+export type Video = {
+  id: string;
+  title: string;
+  scholar: string | null;
+  youtube_id: string | null;
+  playlist_id: string | null;
+  category_id: number | null;
+  book_id: string | null;
+  sort_order: number;
+  is_published: boolean;
+  book: Pick<Book, "id" | "slug" | "title"> | null;
 };
 
 export type BookSort = "newest" | "downloads" | "title" | "relevance";

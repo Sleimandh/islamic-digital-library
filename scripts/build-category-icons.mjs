@@ -503,6 +503,18 @@ ${facetedStar(18, 13.8)}
 <path d="M33.6 14 31.4 18.6l2.6 2.2-2 3.2M44.4 25.2l-4 1.2.4 3" stroke="#0b3326" stroke-width="1" fill="none" stroke-linejoin="bevel"/>
 <path d="M22.6 20.4a12 12 0 0 1 6.4-5.6" stroke="${HI}" stroke-width=".9" opacity=".8" fill="none" stroke-linecap="round"/>
 <g fill="url(#g)"><polygon points="46.4,19 48.4,17.8 48,20.2"/><polygon points="45.4,14.6 46.6,14 46.4,15.4"/><polygon points="16.6,33.4 18.4,32.8 17.6,34.6"/></g>`,
+
+  // طلب العلم الشرعي: كتاب مفتوح يعلوه سراج مضيء
+  "learn-sharia": `
+<g stroke="url(#g)" stroke-width="1.3" stroke-linecap="round"><path d="M32 9.4v2.8M23.4 12.4l1.6 2.3M40.6 12.4 39 14.7M18 19.4l2.6 1M46 19.4l-2.6 1"/></g>
+<path d="M32 14.4c3.4 4 4.6 6.2 4.6 8.6a4.6 4.6 0 0 1-9.2 0c0-2.4 1.2-4.6 4.6-8.6Z" fill="url(#g)"/>
+<path d="M32 20c1.4 1.8 1.9 2.8 1.9 3.8a1.9 1.9 0 0 1-3.8 0c0-1 .5-2 1.9-3.8Z" fill="${HI}" opacity=".85"/>
+<path d="M25.6 28.6h12.8l-2.2 3.8h-8.4Z" fill="url(#d)"/>
+<path d="M13 35.6V49.4C20.6 47.8 27 48 32 51.2 37 48 43.4 47.8 51 49.4V35.6Z" fill="url(#d)"/>
+<path d="M32 36C27 32.8 21 32.8 14.8 34.2V47.2C21 45.8 27 45.8 32 49Z" fill="url(#g)"/>
+<path d="M32 36C37 32.8 43 32.8 49.2 34.2V47.2C43 45.8 37 45.8 32 49Z" fill="url(#g)"/>
+<path d="M32 36V49" stroke="${ENGRAVE}" stroke-width=".7" opacity=".6"/>
+<g fill="none" stroke="${ENGRAVE}" stroke-width=".6" opacity=".5"><path d="M17.8 37.6q6-1.2 11.4.6M17.8 40.8q6-1.2 11.4.6M17.8 44q6-1.2 11.4.6M34.8 38.2q5.4-1.8 11.4-.6M34.8 41.4q5.4-1.8 11.4-.6M34.8 44.6q5.4-1.8 11.4-.6"/></g>`,
 };
 
 mkdirSync(OUT, { recursive: true });

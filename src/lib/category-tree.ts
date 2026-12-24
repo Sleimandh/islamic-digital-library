@@ -21,6 +21,19 @@ export const CATEGORY_ICON_SLUGS = new Set([
   "tafsir", "tazkiyah", "islamic-medicine", "history", "refuting-christians", "refuting-atheists", "refuting-sects", "misc",
   "refuting-ashairah", "refuting-sufis", "refuting-muslim-brotherhood", "refuting-ahbash", "refuting-rafidah",
   "refuting-druze", "refuting-nusayris", "refuting-takfiris", "refuting-tablighi",
-  "refuting-hindus-buddhists", "refuting-sorcery",
+  "refuting-hindus-buddhists", "refuting-sorcery", "learn-sharia",
 ]);
-export const categoryIconSrc = (slug: string) => `/icons/categories/${CATEGORY_ICON_SLUGS.has(slug) ? slug : "misc"}.svg`;
+
+/** تصنيف «طلب العلم الشرعي»؛ أقسامه تعرض الكتب مع الشروح المرئية. */
+export const LEARNING_SLUG = "learn-sharia";
+
+/** أقسام طلب العلم تستخدم أيقونة العلم نفسه في المكتبة. */
+const ICON_ALIASES: Record<string, string> = {
+  "learn-aqeedah": "aqeedah", "learn-fiqh": "fiqh", "learn-usul-al-fiqh": "usul-al-fiqh", "learn-hadith": "hadith",
+  "learn-mustalah": "mustalah-al-hadith", "learn-tafsir": "tafsir", "learn-ulum-al-quran": "ulum-al-tafsir",
+  "learn-tajweed": "tajweed", "learn-arabic": "arabic-language", "learn-seerah": "seerah", "learn-tazkiyah": "tazkiyah",
+};
+export const categoryIconSrc = (slug: string) => {
+  const icon = ICON_ALIASES[slug] ?? slug;
+  return `/icons/categories/${CATEGORY_ICON_SLUGS.has(icon) ? icon : "misc"}.svg`;
+};
