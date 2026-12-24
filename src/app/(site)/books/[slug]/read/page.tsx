@@ -7,11 +7,6 @@ import { getBookBySlug } from "@/lib/queries";
 import { formatNumber, volumeName } from "@/lib/arabic";
 import { bookUrl, downloadUrl, readPageUrl, readUrl } from "@/lib/urls";
 
-export const revalidate = 300;
-export async function generateStaticParams() {
-  return [];
-}
-
 export async function generateMetadata({ params }: PageProps<"/books/[slug]/read">): Promise<Metadata> {
   const book = await getBookBySlug(decodeSlug((await params).slug));
   if (!book) return {};
