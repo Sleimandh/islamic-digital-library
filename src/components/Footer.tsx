@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { FAQIEH_NAME, FAQIEH_PATH } from "@/lib/faqieh-tabs";
 import { SITE_NAME } from "@/lib/env";
 import type { Category } from "@/lib/types";
 
@@ -30,6 +31,7 @@ export function Footer({ categories }: { categories: Pick<Category, "slug" | "na
             <li><Link href="/suggest" className="hover:text-gold-300">اقترح كتاباً أو مؤلفاً</Link></li>
             <li><Link href="/suggest?type=error" className="hover:text-gold-300">الإبلاغ عن خطأ</Link></li>
             <li><Link href="/authors" className="hover:text-gold-300">دليل المؤلفين</Link></li>
+            <li><Link href={FAQIEH_PATH} className="hover:text-gold-300">{FAQIEH_NAME}</Link></li>
             <li><Link href="/books?sort=newest" className="hover:text-gold-300">أحدث الكتب</Link></li>
             <li><Link href="/books?sort=downloads" className="hover:text-gold-300">الأكثر تحميلاً</Link></li>
             <li><Link href="/favorites" className="hover:text-gold-300">مفضلتي</Link></li>

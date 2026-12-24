@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatNumber } from "@/lib/arabic";
 import { categoryIconSrc } from "@/lib/category-tree";
+import { FAQIEH_ICON, FAQIEH_NAME, FAQIEH_PATH } from "@/lib/faqieh-tabs";
 import type { Category } from "@/lib/types";
 
 /** يعرض التصنيفات بالترتيب المطلوب، مع «مؤلفين» في موضعه (الحادي عشر) كرابط لدليل المؤلفين. */
 export function CategoryGrid({ categories, counts, authorCount, gridClassName = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" }: { categories: Category[]; counts: Record<number, number>; authorCount?: number; gridClassName?: string }) {
-  type Item = { href: string; name: string; count: number; unit: string; icon: string; special?: boolean };
+  type Item = { href: string; name: string; count?: number; unit: string; icon: string; special?: boolean };
   const items: Item[] = categories.map((c) => ({
     href: `/categories/${c.slug}`, name: c.name, count: counts[c.id] || 0, unit: "كتاب", icon: categoryIconSrc(c.slug),
   }));
@@ -15,6 +16,8 @@ export function CategoryGrid({ categories, counts, authorCount, gridClassName = 
   if (authorCount !== undefined) {
     const idx = categories.findIndex((c) => c.sort_order > 11);
     items.splice(idx === -1 ? items.length : idx, 0, authorsItem);
+    // قسم خارجي المحتوى (منصة فقيه)، لا تصنيف كتب، لذلك لا يُحفظ في قاعدة البيانات
+    items.unshift({ href: FAQIEH_PATH, name: FAQIEH_NAME, unit: "بحث في الكلام المفرّغ", icon: FAQIEH_ICON, special: true });
   }
 
   return (
@@ -30,7 +33,7 @@ export function CategoryGrid({ categories, counts, authorCount, gridClassName = 
             <Image src={it.icon} alt="" width={48} height={48} unoptimized className="h-12 w-12 transition duration-300 ease-out group-hover:scale-115" />
           </span>
           <span className="font-display text-lg font-bold text-brand-900">{it.name}</span>
-          <span className="mt-1 text-xs text-muted">{formatNumber(it.count)} {it.unit}</span>
+          <span className="mt-1 text-xs text-muted">{it.count !== undefined && `${formatNumber(it.count)} `}{it.unit}</span>
         </Link>
       ))}
     </div>
