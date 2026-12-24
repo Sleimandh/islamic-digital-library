@@ -517,6 +517,14 @@ ${facetedStar(18, 13.8)}
 <g fill="none" stroke="${ENGRAVE}" stroke-width=".6" opacity=".5"><path d="M17.8 37.6q6-1.2 11.4.6M17.8 40.8q6-1.2 11.4.6M17.8 44q6-1.2 11.4.6M34.8 38.2q5.4-1.8 11.4-.6M34.8 41.4q5.4-1.8 11.4-.6M34.8 44.6q5.4-1.8 11.4-.6"/></g>`,
 
   // جرح وتعديل: سجلّ الرواة وعليه ختما التعديل (صح) والجرح (خطأ)
+  // البحث في دروس العلماء (منصة فقيه): موجة صوت داخل عدسة بحث
+  faqieh: `
+<path d="M40.5 40.5l8.6 8.6" stroke="${ENGRAVE}" stroke-width="8" stroke-linecap="round"/>
+<path d="M40.5 40.5l8.6 8.6" stroke="url(#d)" stroke-width="5.6" stroke-linecap="round"/>
+<circle cx="28.6" cy="28.6" r="15.4" fill="#1b6b4f" stroke="url(#g)" stroke-width="3.4"/>
+<path d="M17.6 24.4a12 12 0 0 1 8.4-7.6" fill="none" stroke="${HI}" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>
+<path d="M20.6 26.8v3.6M24.6 23.4v10.4M28.6 20.6v16M32.6 24.4v8.4M36.6 27v3.2" fill="none" stroke="url(#g)" stroke-width="2.4" stroke-linecap="round"/>`,
+
   "jarh-wa-tadil": `
 <rect x="17" y="12" width="30" height="33" rx="2" fill="url(#g)"/>
 <rect x="43.4" y="12" width="3.6" height="33" rx="1.4" fill="url(#d)"/>

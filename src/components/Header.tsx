@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/Logo";
 import { CloseIcon, HeartIcon, MenuIcon, SearchIcon } from "@/components/icons";
+import { FAQIEH_NAME, FAQIEH_PATH } from "@/lib/faqieh-tabs";
 import type { Category } from "@/lib/types";
 
 const NAV = [
@@ -63,6 +64,9 @@ export function Header({ categories }: { categories: Pick<Category, "slug" | "na
                       <Link href="/authors" className="rounded-md px-3 py-2 text-sm font-semibold text-gold-700 hover:bg-gold-100">
                         مؤلفين
                       </Link>
+                      <Link href={FAQIEH_PATH} className="rounded-md px-3 py-2 text-sm font-semibold text-gold-700 hover:bg-gold-100">
+                        {FAQIEH_NAME}
+                      </Link>
                     </div>
                   </div>
                 )}
@@ -116,6 +120,7 @@ export function Header({ categories }: { categories: Pick<Category, "slug" | "na
                 </Link>
               ))}
               <Link href="/authors" className="rounded-md px-3 py-2 text-sm font-semibold text-gold-700 hover:bg-gold-100">مؤلفين</Link>
+              <Link href={FAQIEH_PATH} className="rounded-md px-3 py-2 text-sm font-semibold text-gold-700 hover:bg-gold-100">{FAQIEH_NAME}</Link>
             </div>
           </nav>
         </div>
