@@ -63,12 +63,17 @@ export type Book = {
 };
 
 /** شرح مرئي من يوتيوب مرتبط بقسم أو كتاب أو بهما. */
+/** درس من قائمة تشغيل؛ العنوان فارغ إن تعذّرت قراءته. */
+export type PlaylistItem = { id: string; title: string };
+
 export type Video = {
   id: string;
   title: string;
   scholar: string | null;
   youtube_id: string | null;
   playlist_id: string | null;
+  /** دروس قائمة التشغيل بترتيبها (فارغ: مقطع واحد، أو قائمة لم تُقرأ دروسها). */
+  playlist_items: PlaylistItem[] | null;
   category_id: number | null;
   book_id: string | null;
   /** فارغ: يأخذ الشرح مستوى كتابه في القسم. */

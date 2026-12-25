@@ -60,6 +60,15 @@ export function volumesLabel(n: number): string {
   return `${formatNumber(n)} مجلداً`;
 }
 
+/** «درس واحد»، «درسان»، «٣ دروس»، «١٢ درساً»، «١٠٠ درس». */
+export function lessonsLabel(n: number): string {
+  if (n === 1) return "درس واحد";
+  if (n === 2) return "درسان";
+  const rest = n % 100;
+  if (rest >= 3 && rest <= 10) return `${formatNumber(n)} دروس`;
+  return `${formatNumber(n)} ${rest >= 11 ? "درساً" : "درس"}`;
+}
+
 /** اسم المجلد للعرض: «المجلد ٣» أو «المجلد ٣: عنوانه». */
 export function volumeName(v: { volume_number: number; title: string | null }): string {
   return `المجلد ${formatNumber(v.volume_number)}${v.title ? `: ${v.title}` : ""}`;

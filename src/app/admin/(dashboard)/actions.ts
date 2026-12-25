@@ -5,10 +5,11 @@ import { requireAdmin } from "@/lib/auth";
 import { parseLevel } from "@/lib/learning";
 import { deleteObject } from "@/lib/r2";
 import { uniqueSlug } from "@/lib/slug";
-import type { QuestionInput } from "@/lib/types";
-import { parseYouTubeUrl } from "@/lib/youtube";
+import type { PlaylistItem, QuestionInput } from "@/lib/types";
+import { parseYouTubeUrl, PLAYLIST_UNREADABLE } from "@/lib/youtube";
+import { fetchPlaylistItems } from "@/lib/youtube-titles";
 
-export type ActionResult = { ok: boolean; error?: string; id?: string; slug?: string };
+export type ActionResult = { ok: boolean; error?: string; id?: string; slug?: string; lessons?: number };
 
 function refreshPublic() {
   revalidatePath("/", "layout");
@@ -219,12 +220,24 @@ export async function saveVideo(form: FormData): Promise<ActionResult> {
   if (!title) return { ok: false, error: "عنوان الشرح مطلوب" };
   const ref = parseYouTubeUrl(s(form.get("url"), 500) || "");
   if (!ref) return { ok: false, error: "رابط يوتيوب غير صالح" };
+  if (ref.youtube_id && form.get("scope") === "video") ref.playlist_id = null;
   const category_id = Number(form.get("category_id")) || null;
   const book_id = s(form.get("book_id"), 64);
   if (!category_id && !book_id) return { ok: false, error: "اختر قسماً أو كتاباً يظهر فيه الشرح" };
 
+  // معرّفات الدروس يقرؤها متصفح المشرف من مشغّل يوتيوب؛ وإن لم تصل لم تُمَس الدروس المحفوظة لنفس القائمة
+  let playlist: { playlist_items?: PlaylistItem[] | null } = {};
+  if (ref.playlist_id) {
+    const items = await fetchPlaylistItems(form.getAll("lesson"));
+    if (items.length) playlist = { playlist_items: items };
+    else if (id) {
+      const { data } = await db.from("videos").select("playlist_id").eq("id", id).maybeSingle();
+      if (data?.playlist_id !== ref.playlist_id) playlist = { playlist_items: null };
+    }
+  } else playlist = { playlist_items: null };
+
   const record = {
-    ...ref, title, category_id, book_id,
+    ...ref, ...playlist, title, category_id, book_id,
     scholar: s(form.get("scholar"), 200),
     level: parseLevel(form.get("level")),
     sort_order: Math.trunc(Number(form.get("sort_order"))) || 0,
@@ -235,7 +248,18 @@ export async function saveVideo(form: FormData): Promise<ActionResult> {
     : await db.from("videos").insert(record);
   if (error) return { ok: false, error: error.message };
   refreshPublic();
-  return { ok: true };
+  return { ok: true, lessons: playlist.playlist_items?.length };
+}
+
+/** يعيد قراءة دروس قائمة التشغيل، لإظهار ما أضافه صاحبها بعد الحفظ. */
+export async function refreshPlaylist(id: string, playlistId: string, lessonIds: string[]): Promise<ActionResult> {
+  const { db } = await requireAdmin();
+  const items = await fetchPlaylistItems(lessonIds);
+  if (!items.length) return { ok: false, error: PLAYLIST_UNREADABLE };
+  const { error } = await db.from("videos").update({ playlist_items: items }).eq("id", id).eq("playlist_id", playlistId);
+  if (error) return { ok: false, error: error.message };
+  refreshPublic();
+  return { ok: true, lessons: items.length };
 }
 
 export async function setVideoPublished(id: string, value: boolean): Promise<ActionResult> {

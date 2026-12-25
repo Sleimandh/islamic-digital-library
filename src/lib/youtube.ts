@@ -2,6 +2,10 @@ const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const PLAYLIST_ID = /^[A-Za-z0-9_-]{10,64}$/;
 const HOSTS = new Set(["youtube.com", "youtube-nocookie.com", "youtu.be"]);
 
+export const isYouTubeVideoId = (id: unknown): id is string => typeof id === "string" && VIDEO_ID.test(id);
+
+export const PLAYLIST_UNREADABLE = "تعذّرت قراءة دروس القائمة من يوتيوب. تأكد أنها عامة أو غير مدرجة (وليست خاصة) ثم أعد المحاولة.";
+
 export type YouTubeRef = { youtube_id: string | null; playlist_id: string | null };
 
 /** يستخرج معرّف المقطع و/أو قائمة التشغيل من رابط يوتيوب (null إن لم يكن رابطاً صالحاً). */
@@ -38,4 +42,10 @@ export function youTubeEmbedUrl({ youtube_id, playlist_id }: YouTubeRef): string
   const params = new URLSearchParams({ autoplay: "1", rel: "0" });
   if (playlist_id) params.set("list", playlist_id);
   return `https://www.youtube-nocookie.com/embed/${youtube_id ?? "videoseries"}?${params}`;
+}
+
+/** درس من سلسلة: يُتحكَّم به من الصفحة (enablejsapi) للانتقال إلى الدرس التالي. */
+export function youTubeLessonEmbedUrl(id: string, origin: string): string {
+  const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", enablejsapi: "1", origin });
+  return `https://www.youtube-nocookie.com/embed/${id}?${params}`;
 }
