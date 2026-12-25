@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { VideoForm } from "@/components/admin/VideoForm";
 import { VideoRowActions } from "@/components/admin/VideoRowActions";
-import { formatNumber } from "@/lib/arabic";
+import { formatNumber, lessonsLabel } from "@/lib/arabic";
 import { requireAdminPage } from "@/lib/auth";
 import { LEARNING_SLUG } from "@/lib/category-tree";
 import { buildHref, str } from "@/lib/params";
@@ -61,12 +61,15 @@ export default async function AdminVideos({ searchParams }: PageProps<"/admin/vi
                 <td className="px-4 py-3">
                   <a href={youTubeWatchUrl(v)} target="_blank" rel="noreferrer" className="font-semibold text-brand-900 hover:underline">{v.title} ↗</a>
                   {v.scholar && <p className="text-xs text-muted">{v.scholar}</p>}
+                  {v.playlist_id && (v.playlist_items?.length
+                    ? <p className="text-xs text-brand-700">سلسلة: {lessonsLabel(v.playlist_items.length)}</p>
+                    : <p className="text-xs text-red-700">لم تُقرأ دروس القائمة بعد، اضغط «تحديث الدروس»</p>)}
                 </td>
                 <td className="px-4 py-3">{(v.category_id && sectionName.get(v.category_id)) || "—"}</td>
                 <td className="px-4 py-3">{v.level ? formatNumber(v.level) : <span className="text-muted">تلقائي</span>}</td>
                 <td className="px-4 py-3">{v.book ? <Link href={bookUrl(v.book.slug)} target="_blank" className="hover:underline">{v.book.title}</Link> : "—"}</td>
                 <td className="px-4 py-3">{v.is_published ? "منشور" : <span className="text-muted">مخفي</span>}</td>
-                <td className="px-4 py-3"><VideoRowActions id={v.id} title={v.title} published={v.is_published} /></td>
+                <td className="px-4 py-3"><VideoRowActions id={v.id} title={v.title} published={v.is_published} playlistId={v.playlist_id} /></td>
               </tr>
             ))}
             {videos.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-muted">لا توجد شروح هنا بعد</td></tr>}

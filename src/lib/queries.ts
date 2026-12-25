@@ -12,7 +12,7 @@ export const BOOK_SELECT =
 export const BOOK_DETAIL_SELECT = `${BOOK_SELECT}, book_volumes(id, volume_number, title, file_key, file_size, file_name, pages)`;
 
 export const VIDEO_SELECT =
-  "id, title, scholar, youtube_id, playlist_id, category_id, book_id, level, sort_order, is_published, book:books(id, slug, title)";
+  "id, title, scholar, youtube_id, playlist_id, playlist_items, category_id, book_id, level, sort_order, is_published, book:books(id, slug, title)";
 
 type RawBook = Omit<Book, "categories" | "author" | "volumes"> & {
   book_volumes?: Book["volumes"];
