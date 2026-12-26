@@ -79,6 +79,20 @@ export async function saveBook(form: FormData): Promise<ActionResult> {
     if (error) return { ok: false, error: error.message };
   }
 
+  // مستوى الكتاب في كل قسم من أقسام طلب العلم المختارة (يُحفظ ترتيبه داخل المستوى)
+  const levels = categoryIds.flatMap((category_id) => {
+    const level = parseLevel(form.get(`level_${category_id}`));
+    return level ? [{ category_id, book_id: bookId!, level }] : [];
+  });
+  let stale = db.from("section_book_levels").delete().eq("book_id", bookId!);
+  if (levels.length) stale = stale.not("category_id", "in", `(${levels.map((l) => l.category_id).join(",")})`);
+  const { error: staleErr } = await stale;
+  if (staleErr) return { ok: false, error: staleErr.message };
+  if (levels.length) {
+    const { error } = await db.from("section_book_levels").upsert(levels);
+    if (error) return { ok: false, error: error.message };
+  }
+
   // المجلدات: تُستبدل القائمة كاملة بالترتيب المرسل (المجلد ١، ٢، …)
   const { error: delErr } = await db.from("book_volumes").delete().eq("book_id", bookId!);
   if (delErr) return { ok: false, error: delErr.message };
