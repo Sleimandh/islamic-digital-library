@@ -39,6 +39,7 @@ export function Quiz({ title, questions, size, placementSlug, back }: Props) {
   const [done, setDone] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
   const count = Math.min(size ?? questions.length, questions.length);
 
   // بعد كل انتقال: التركيز على السؤال الجديد (لقارئات الشاشة) وإظهاره من أوله
@@ -56,12 +57,19 @@ export function Quiz({ title, questions, size, placementSlug, back }: Props) {
     setDone(false);
   }
 
+  // الإجابة الأولى نهائية، ثم يظهر الشرح (على الجوال قد يكون أسفل الشاشة)
+  function choose(option: number) {
+    if (answers[at] !== null) return;
+    setAnswers((a) => a.map((v, k) => (k === at ? option : v)));
+    requestAnimationFrame(() => feedback.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  }
+
   if (!run) {
     return (
       <div className="rounded-3xl border border-gold-400 bg-white px-6 py-12 text-center shadow-sm">
         <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-800 text-gold-200"><QuizIcon width={40} height={40} /></span>
         <h2 className="mt-5 font-display text-3xl font-bold text-brand-900">{title}</h2>
-        <p className="mt-3 leading-8 text-muted">عدد الأسئلة: {formatNumber(count)} · اختيار من متعدد<br />تظهر النتيجة والإجابات الصحيحة في النهاية.</p>
+        <p className="mt-3 leading-8 text-muted">عدد الأسئلة: {formatNumber(count)} · اختيار من متعدد<br />يظهر الجواب الصحيح وشرحه بعد كل إجابة، والنتيجة في النهاية.</p>
         <button type="button" onClick={start} className="shine-button mt-7 rounded-full px-10 py-3.5 text-lg font-bold text-brand-950">ابدأ الاختبار</button>
       </div>
     );
@@ -82,6 +90,7 @@ export function Quiz({ title, questions, size, placementSlug, back }: Props) {
 
   const q = run[at];
   const last = at === run.length - 1;
+  const answer = answers[at];
   const missing = answers.filter((a) => a === null).length;
   return (
     <div ref={top} className="scroll-mt-24 overflow-hidden rounded-3xl border border-gold-400 bg-white shadow-sm">
@@ -93,22 +102,56 @@ export function Quiz({ title, questions, size, placementSlug, back }: Props) {
       </div>
       <div key={q.id} className="step-in px-5 py-6 sm:px-8 sm:py-8">
         <h2 ref={heading} tabIndex={-1} id="quiz-question" className="whitespace-pre-line font-display text-2xl font-bold leading-relaxed text-brand-900 outline-none sm:text-3xl sm:leading-relaxed">{q.question}</h2>
-        <div role="radiogroup" aria-labelledby="quiz-question" className="mt-6 space-y-3">
+        <div role="group" aria-labelledby="quiz-question" className="mt-6 space-y-3">
           {q.options.map((o, i) => (
-            <label key={i} className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-gold-200 px-4 py-3.5 text-lg transition hover:border-gold-400 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold-500">
-              <input type="radio" name="answer" checked={answers[at] === i} onChange={() => setAnswers((a) => a.map((v, k) => (k === at ? i : v)))} className="peer sr-only" />
-              <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-100 font-display font-bold text-gold-700 transition peer-checked:bg-brand-800 peer-checked:text-white">{LETTERS[i]}</span>
-              <span>{o}</span>
-            </label>
+            <Option key={i} letter={LETTERS[i]} text={o} chosen={answer === i} state={answer === null ? "open" : i === q.correct_index ? "right" : i === answer ? "wrong" : "other"}
+              onChoose={() => choose(i)} />
           ))}
         </div>
+        <div ref={feedback} aria-live="polite" className="scroll-mb-24">{answer !== null && <Feedback q={q} right={answer === q.correct_index} />}</div>
       </div>
       <div className="flex items-center justify-between gap-3 border-t border-gold-100 px-5 py-4 sm:px-8">
         <button type="button" disabled={at === 0} onClick={() => setAt(at - 1)} className={secondary}><ChevronRight /> السابق</button>
         {last
           ? <button type="button" disabled={missing > 0} onClick={() => setDone(true)} className={primary}>إظهار النتيجة</button>
-          : <button type="button" disabled={answers[at] === null} onClick={() => setAt(at + 1)} className={primary}>التالي <ChevronLeft /></button>}
+          : <button type="button" disabled={answer === null} onClick={() => setAt(at + 1)} className={primary}>التالي <ChevronLeft /></button>}
       </div>
+    </div>
+  );
+}
+
+const OPTION_STYLE = {
+  open: "border-gold-200 hover:border-gold-400",
+  right: "border-brand-600 bg-brand-50 font-semibold",
+  wrong: "border-red-600 bg-red-50",
+  other: "border-gold-100 text-muted",
+};
+const LETTER_STYLE = {
+  open: "bg-gold-100 text-gold-700",
+  right: "bg-brand-600 text-white",
+  wrong: "bg-red-600 text-white",
+  other: "bg-gold-100 text-gold-700",
+};
+
+/** خيار واحد؛ يُقفل بعد الإجابة ويُلوَّن الصحيح والخاطئ. */
+function Option({ letter, text, chosen, state, onChoose }: { letter: string; text: string; chosen: boolean; state: keyof typeof OPTION_STYLE; onChoose: () => void }) {
+  return (
+    <button type="button" aria-disabled={state !== "open"} aria-pressed={chosen} onClick={onChoose} className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-start text-lg transition ${OPTION_STYLE[state]}`}>
+      <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display font-bold transition ${LETTER_STYLE[state]}`}>
+        {state === "right" ? <CheckIcon width={18} height={18} strokeWidth={3} /> : state === "wrong" ? <CloseIcon width={18} height={18} strokeWidth={3} /> : letter}
+      </span>
+      <span>{text}</span>
+    </button>
+  );
+}
+
+/** يظهر فور الإجابة: هل أصاب، وما الصواب، ولماذا. */
+function Feedback({ q, right }: { q: QuizQuestion; right: boolean }) {
+  return (
+    <div className={`step-in mt-6 rounded-2xl border-s-4 bg-paper p-5 ${right ? "border-brand-600" : "border-red-600"}`}>
+      <p className={`font-display text-xl font-bold ${right ? "text-brand-700" : "text-red-700"}`}>{right ? "إجابة صحيحة" : "إجابة غير صحيحة"}</p>
+      {!right && <p className="mt-1 font-semibold leading-8 text-brand-900">الجواب الصحيح: {q.options[q.correct_index]}</p>}
+      {q.explanation && <p className="mt-2 whitespace-pre-line leading-8 text-ink">{q.explanation}</p>}
     </div>
   );
 }
