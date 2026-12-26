@@ -6,7 +6,7 @@ import { PlayIcon } from "@/components/icons";
 import { youTubeEmbedUrl, type YouTubeRef } from "@/lib/youtube";
 
 /** صورة المقطع أولاً، ولا يُحمَّل مشغّل يوتيوب إلا عند الضغط. */
-export function VideoPlayer({ title, youtube_id, playlist_id }: YouTubeRef & { title: string }) {
+export function VideoPlayer({ title, youtube_id, playlist_id, audio = false }: YouTubeRef & { title: string; audio?: boolean }) {
   const [playing, setPlaying] = useState(false);
   if (playing) {
     return (
@@ -27,7 +27,7 @@ export function VideoPlayer({ title, youtube_id, playlist_id }: YouTubeRef & { t
       <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-brand-900/85 text-gold-200 ring-2 ring-gold-400 transition group-hover:scale-110">
         <PlayIcon width={26} height={26} />
       </span>
-      {playlist_id && <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-2 py-0.5 text-xs text-white">سلسلة دروس</span>}
+      {(audio || playlist_id) && <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-2 py-0.5 text-xs text-white">{audio ? "قراءة صوتية" : "سلسلة دروس"}</span>}
     </button>
   );
 }

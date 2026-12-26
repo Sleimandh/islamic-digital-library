@@ -12,7 +12,7 @@ export const BOOK_SELECT =
 export const BOOK_DETAIL_SELECT = `${BOOK_SELECT}, book_volumes(id, volume_number, title, file_key, file_size, file_name, pages)`;
 
 export const VIDEO_SELECT =
-  "id, title, scholar, youtube_id, playlist_id, playlist_items, category_id, book_id, level, sort_order, is_published, book:books(id, slug, title)";
+  "id, kind, title, scholar, youtube_id, playlist_id, playlist_items, category_id, book_id, level, sort_order, is_published, book:books(id, slug, title)";
 
 type RawBook = Omit<Book, "categories" | "author" | "volumes"> & {
   book_volumes?: Book["volumes"];
@@ -164,10 +164,16 @@ export async function getSectionVideos(categoryId: number): Promise<Video[]> {
   return (data as unknown as Video[]) || [];
 }
 
-/** كتب القسم الموزّعة على مستوياته الثلاثة (بترتيب المشرف)، وشروحه مع المستوى الذي تظهر فيه. */
+/** يفصل القراءات الصوتية للكتب عن شروحها. */
+const splitAudio = (all: Video[]) => ({
+  videos: all.filter((v) => v.kind !== "audio"),
+  audio: all.filter((v) => v.kind === "audio"),
+});
+
+/** كتب القسم الموزّعة على مستوياته الثلاثة (بترتيب المشرف)، وشروحه وقراءات كتبه الصوتية مع المستوى الذي تظهر فيه. */
 export async function getSectionLevels(categoryId: number) {
   const db = getPublicClient();
-  if (!db) return { books: [], videos: [] };
+  if (!db) return { books: [], videos: [], audio: [] };
   const [books, videos] = await Promise.all([
     db.rpc("section_level_books", { p_category_id: categoryId }),
     getSectionVideos(categoryId),
@@ -177,7 +183,7 @@ export async function getSectionLevels(categoryId: number) {
   const levelOf = new Map(rows.map((r) => [r.book_id, r.level]));
   return {
     books: rows,
-    videos: videos.map((v) => ({ ...v, level: v.level ?? (v.book_id && levelOf.get(v.book_id)) ?? null }) as Video),
+    ...splitAudio(videos.map((v) => ({ ...v, level: v.level ?? (v.book_id && levelOf.get(v.book_id)) ?? null }) as Video)),
   };
 }
 
@@ -227,13 +233,13 @@ export async function getCategoryContext(slug: string) {
   return { cat, crumbs, isSubject: parent?.slug === LEARNING_SLUG };
 }
 
-export async function getBookVideos(bookId: string): Promise<Video[]> {
+export async function getBookVideos(bookId: string): Promise<{ videos: Video[]; audio: Video[] }> {
   const db = getPublicClient();
-  if (!db) return [];
+  if (!db) return { videos: [], audio: [] };
   const { data, error } = await db.from("videos").select(VIDEO_SELECT)
     .eq("book_id", bookId).eq("is_published", true).order("sort_order").order("created_at");
   logError("bookVideos", error);
-  return (data as unknown as Video[]) || [];
+  return splitAudio((data as unknown as Video[]) || []);
 }
 
 export async function getBookBySlug(slug: string): Promise<Book | null> {

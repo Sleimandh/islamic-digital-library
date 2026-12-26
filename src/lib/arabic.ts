@@ -60,13 +60,14 @@ export function volumesLabel(n: number): string {
   return `${formatNumber(n)} مجلداً`;
 }
 
-/** «درس واحد»، «درسان»، «٣ دروس»، «١٢ درساً»، «١٠٠ درس». */
-export function lessonsLabel(n: number): string {
-  if (n === 1) return "درس واحد";
-  if (n === 2) return "درسان";
+/** «درس واحد»، «درسان»، «٣ دروس»، «١٢ درساً»، «١٠٠ درس»؛ وللكتاب المسموع «مقطع واحد»… */
+export function lessonsLabel(n: number, audio = false): string {
+  const [one, two, few, many] = audio ? ["مقطع", "مقطعان", "مقاطع", "مقطعاً"] : ["درس", "درسان", "دروس", "درساً"];
+  if (n === 1) return `${one} واحد`;
+  if (n === 2) return two;
   const rest = n % 100;
-  if (rest >= 3 && rest <= 10) return `${formatNumber(n)} دروس`;
-  return `${formatNumber(n)} ${rest >= 11 ? "درساً" : "درس"}`;
+  if (rest >= 3 && rest <= 10) return `${formatNumber(n)} ${few}`;
+  return `${formatNumber(n)} ${rest >= 11 ? many : one}`;
 }
 
 /** اسم المجلد للعرض: «المجلد ٣» أو «المجلد ٣: عنوانه». */

@@ -38,6 +38,7 @@ export default async function LevelPage({ params, searchParams }: Props) {
   const all = await getSectionLevels(cat.id);
   const ids = all.books.filter((b) => b.level === info.level).map((b) => b.book_id);
   const videos = all.videos.filter((v) => v.level === info.level);
+  const audio = all.audio.filter((v) => v.level === info.level);
   const books = await getBooksByIds(ids.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
   const url = levelUrl(cat.slug, info.level);
 
@@ -63,6 +64,12 @@ export default async function LevelPage({ params, searchParams }: Props) {
           <section className="mb-14">
             <SectionHeading title="شروح المستوى" />
             {videos.length ? <VideoGrid videos={videos} /> : <EmptyState title="ستُضاف شروح هذا المستوى قريباً" />}
+          </section>
+        )}
+        {page === 1 && audio.length > 0 && (
+          <section className="mb-14">
+            <SectionHeading title="كتب المستوى المسموعة" />
+            <VideoGrid videos={audio} />
           </section>
         )}
         <section className="mb-14">

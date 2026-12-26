@@ -35,7 +35,7 @@ export default async function AdminVideos({ searchParams }: PageProps<"/admin/vi
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold text-brand-900">الشروح المرئية <span className="text-lg text-muted">({formatNumber(videos.length)})</span></h1>
-        <p className="mt-1 text-sm text-muted">أضف شروح العلماء من يوتيوب إلى أقسام «طلب العلم الشرعي» وإلى صفحات الكتب.</p>
+        <p className="mt-1 text-sm text-muted">أضف شروح العلماء من يوتيوب إلى أقسام «طلب العلم الشرعي» وإلى صفحات الكتب، أو أضف قراءة صوتية لكتاب ليستمع إليه الزوار.</p>
       </div>
 
       {editing && (
@@ -61,8 +61,9 @@ export default async function AdminVideos({ searchParams }: PageProps<"/admin/vi
                 <td className="px-4 py-3">
                   <a href={youTubeWatchUrl(v)} target="_blank" rel="noreferrer" className="font-semibold text-brand-900 hover:underline">{v.title} ↗</a>
                   {v.scholar && <p className="text-xs text-muted">{v.scholar}</p>}
+                  {v.kind === "audio" && <p className="text-xs font-semibold text-gold-700">قراءة صوتية للكتاب</p>}
                   {v.playlist_id && (v.playlist_items?.length
-                    ? <p className="text-xs text-brand-700">سلسلة: {lessonsLabel(v.playlist_items.length)}</p>
+                    ? <p className="text-xs text-brand-700">سلسلة: {lessonsLabel(v.playlist_items.length, v.kind === "audio")}</p>
                     : <p className="text-xs text-red-700">لم تُقرأ دروس القائمة بعد، اضغط «تحديث الدروس»</p>)}
                 </td>
                 <td className="px-4 py-3">{(v.category_id && sectionName.get(v.category_id)) || "—"}</td>
