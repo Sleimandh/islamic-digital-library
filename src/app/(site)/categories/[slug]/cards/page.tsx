@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FlipCards } from "@/components/FlipCards";
+import { LevelCards } from "@/components/LevelCards";
 import { TestCallout } from "@/components/TestCallout";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { cardsTitle, cardsUrl } from "@/lib/learning";
@@ -24,7 +24,7 @@ export default async function CardsPage({ params }: Props) {
     <>
       <PageHeader title={title} subtitle="اقرأ السؤال، واستحضر الجواب، ثم اقلب البطاقة لتتأكد." breadcrumbs={[...crumbs, { href: cardsUrl(cat.slug), label: title }]} />
       <div className="mx-auto max-w-3xl space-y-10 px-4 py-10 sm:px-6">
-        {cards.length ? <FlipCards cards={cards} /> : <EmptyState title="ستُضاف البطاقات التعليمية قريباً" />}
+        {cards.length ? <LevelCards cards={cards} /> : <EmptyState title="ستُضاف البطاقات التعليمية قريباً" />}
         <TestCallout category={cat} text="بعد المراجعة، اختبر ما حفظته" />
       </div>
     </>

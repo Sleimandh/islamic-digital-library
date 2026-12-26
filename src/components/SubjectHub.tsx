@@ -1,16 +1,22 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CardsIcon, ChevronLeft, QuizIcon } from "@/components/icons";
+import { LevelCards } from "@/components/LevelCards";
 import { SectionHeading } from "@/components/ui";
 import { formatNumber } from "@/lib/arabic";
 import { LEVELS, cardsTitle, cardsUrl, levelUrl, testUrl } from "@/lib/learning";
 import { learningEnamel, shortSectionName } from "@/lib/learning-sections";
-import type { Category } from "@/lib/types";
+import type { Category, LearningCard } from "@/lib/types";
 
-/** مدخل القسم من أقسام طلب العلم: مستوياته الثلاثة، والاختبارات، والبطاقات. books وvideos: العدد في كل مستوى. */
-export function SubjectHub({ category, books, videos }: { category: Category; books: number[]; videos: number[] }) {
+/** مدخل القسم من أقسام طلب العلم: مستوياته الثلاثة، والاختبارات، والبطاقات. books وvideos: العدد في كل مستوى، وcards: بطاقات القسم كلها. */
+export function SubjectHub({ category, books, videos, cards }: { category: Category; books: number[]; videos: number[]; cards: LearningCard[] }) {
   const [light, dark] = learningEnamel(category.slug);
   const name = shortSectionName(category.name);
+  const counts = LEVELS.map(({ level }, i) => [
+    books[i] && `${formatNumber(books[i])} كتاب`,
+    videos[i] && `${formatNumber(videos[i])} شرح`,
+    count(cards, level) && `${formatNumber(count(cards, level))} بطاقة`,
+  ].filter(Boolean).join(" · "));
   return (
     <section className="mb-14">
       <SectionHeading title="مستويات الدراسة" subtitle="ابدأ بالمستوى الأول ثم ارتقِ، أو اعرف مستواك بالاختبار التمهيدي" />
@@ -27,9 +33,7 @@ export function SubjectHub({ category, books, videos }: { category: Category; bo
               <span className="mt-1 font-display text-2xl font-bold sm:text-3xl">{levelName}</span>
               <span className="mt-2 text-sm leading-7 text-white/85">{description}</span>
               <span className="relative mt-auto flex items-center justify-between pt-5 text-sm text-gold-200">
-                {books[i] || videos[i]
-                  ? [books[i] && `${formatNumber(books[i])} كتاب`, videos[i] && `${formatNumber(videos[i])} شرح`].filter(Boolean).join(" · ")
-                  : "قريباً"}
+                {counts[i] || "قريباً"}
                 <ChevronLeft className="transition-transform duration-300 group-hover:-translate-x-1" />
               </span>
             </Link>
@@ -40,9 +44,17 @@ export function SubjectHub({ category, books, videos }: { category: Category; bo
         <Tile href={testUrl(category.slug)} icon={<QuizIcon width={34} height={34} />} title="اختبر معلوماتك" text={`اختبار تمهيدي يحدد مستواك في ${name}، ثم اختبار لكل مستوى`} />
         <Tile href={cardsUrl(category.slug)} icon={<CardsIcon width={34} height={34} />} title={cardsTitle(category)} text="راجع واحفظ بالسؤال والجواب، بطاقةً بعد بطاقة" />
       </div>
+      {cards.length > 0 && (
+        <div data-reveal className="mx-auto mt-12 max-w-3xl">
+          <SectionHeading title="بطاقات المستويات الثلاثة" subtitle="جرّب البطاقات هنا، واختر المستوى الذي تراجعه" />
+          <LevelCards cards={cards} />
+        </div>
+      )}
     </section>
   );
 }
+
+const count = (cards: LearningCard[], level: number) => cards.filter((c) => c.level === level).length;
 
 function Tile({ href, icon, title, text }: { href: string; icon: ReactNode; title: string; text: string }) {
   return (

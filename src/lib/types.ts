@@ -106,9 +106,11 @@ export type QuizQuestion = QuestionInput & {
   is_published: boolean;
 };
 
+/** بطاقة تعليمية. level فارغ: بطاقة عامة لا تخص مستوى بعينه. */
 export type LearningCard = {
   id: string;
   category_id: number;
+  level: Level | null;
   front: string;
   back: string;
   sort_order: number;

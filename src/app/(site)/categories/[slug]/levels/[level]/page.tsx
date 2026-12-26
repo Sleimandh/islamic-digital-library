@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookGrid } from "@/components/BookCard";
+import { FlipCards } from "@/components/FlipCards";
 import { LearningMedallion } from "@/components/LearningMedallion";
 import { TestCallout } from "@/components/TestCallout";
 import { VideoGrid } from "@/components/VideoGrid";
 import { EmptyState, PageHeader, Pagination, SectionHeading } from "@/components/ui";
 import { LEVELS, levelUrl, parseLevel, testName } from "@/lib/learning";
 import { buildHref, pageNum } from "@/lib/params";
-import { PAGE_SIZE, getBooksByIds, getCategoryContext, getSectionLevels } from "@/lib/queries";
+import { PAGE_SIZE, getBooksByIds, getCategoryContext, getLearningCards, getSectionLevels } from "@/lib/queries";
 
 type Props = PageProps<"/categories/[slug]/levels/[level]">;
 
@@ -35,7 +36,8 @@ export default async function LevelPage({ params, searchParams }: Props) {
   if (!data) notFound();
   const { cat, crumbs, info } = data;
   const page = pageNum(await searchParams);
-  const all = await getSectionLevels(cat.id);
+  const [all, allCards] = await Promise.all([getSectionLevels(cat.id), page === 1 ? getLearningCards(cat.id) : []]);
+  const cards = allCards.filter((c) => c.level === info.level);
   const ids = all.books.filter((b) => b.level === info.level).map((b) => b.book_id);
   const videos = all.videos.filter((v) => v.level === info.level);
   const audio = all.audio.filter((v) => v.level === info.level);
@@ -77,6 +79,12 @@ export default async function LevelPage({ params, searchParams }: Props) {
           {books.length ? <BookGrid books={books} priorityCount={6} /> : <EmptyState title="ستُضاف كتب هذا المستوى قريباً" />}
           <Pagination page={page} total={ids.length} pageSize={PAGE_SIZE} makeHref={(p) => buildHref(url, { page: p })} />
         </section>
+        {cards.length > 0 && (
+          <section className="mb-14">
+            <SectionHeading title="بطاقات المستوى" subtitle="اقرأ السؤال، واستحضر الجواب، ثم اقلب البطاقة لتتأكد" />
+            <div className="mx-auto max-w-3xl"><FlipCards key={info.level} cards={cards} /></div>
+          </section>
+        )}
         <TestCallout category={cat} test={info.level} title={testName(info.level)} text="أنهيت هذا المستوى؟ اختبر ما تعلّمته" />
       </div>
     </>
