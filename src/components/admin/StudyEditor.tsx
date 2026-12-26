@@ -138,7 +138,7 @@ function QuestionForm({ categoryId, test, editing, listHref }: { categoryId: num
         </div>
         {options.length < 6 && <button type="button" onClick={() => setOptions([...options, ""])} className="mt-2 text-sm font-semibold text-brand-700 hover:underline">+ خيار آخر</button>}
       </fieldset>
-      <Field label="شرح الجواب" hint="اختياري، يظهر للزائر بعد انتهاء الاختبار"><textarea rows={2} maxLength={2000} value={explanation} onChange={(e) => setExplanation(e.target.value)} className={inputCls} /></Field>
+      <Field label="شرح الجواب" hint="اختياري، يظهر للزائر فور إجابته عن السؤال"><textarea rows={2} maxLength={2000} value={explanation} onChange={(e) => setExplanation(e.target.value)} className={inputCls} /></Field>
       {editing && <OrderField value={editing.sort_order} />}
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={busy} className={submitCls}>{busy ? "جارٍ الحفظ…" : editing ? "حفظ التعديلات" : "إضافة السؤال"}</button>
