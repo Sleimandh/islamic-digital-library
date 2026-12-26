@@ -8,15 +8,15 @@ import type { PlaylistItem } from "@/lib/types";
 import { youTubeLessonEmbedUrl } from "@/lib/youtube";
 import { loadYouTubeApi, YOUTUBE_EMBED_HOST, YT_ENDED, type YTPlayer } from "@/lib/youtube-player";
 
-/** سلسلة دروس: مشغّل واحد مع فهرس بكل الدروس، وينتقل إلى الدرس التالي عند انتهاء الحالي. */
-export function PlaylistPlayer({ title, items, children }: { title: string; items: PlaylistItem[]; children?: React.ReactNode }) {
+/** سلسلة دروس، أو كتاب مسموع في عدة مقاطع (audio): مشغّل واحد مع فهرس بكل الدروس، وينتقل إلى الدرس التالي عند انتهاء الحالي. */
+export function PlaylistPlayer({ title, items, audio = false, children }: { title: string; items: PlaylistItem[]; audio?: boolean; children?: React.ReactNode }) {
   const [current, setCurrent] = useState(0);
   // المقطع الذي فُتح به الإطار؛ يبقى الإطار نفسه عند تبديل الدرس حتى يسمح المتصفح بالتشغيل التلقائي
   const [frame, setFrame] = useState<string | null>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
   const player = useRef<YTPlayer | null>(null);
   const list = useRef<HTMLOListElement>(null);
-  const lessonTitle = (i: number) => items[i].title || `الدرس ${formatNumber(i + 1)}`;
+  const lessonTitle = (i: number) => items[i].title || `${audio ? "المقطع" : "الدرس"} ${formatNumber(i + 1)}`;
 
   function play(i: number) {
     setCurrent(i);
@@ -77,7 +77,7 @@ export function PlaylistPlayer({ title, items, children }: { title: string; item
             <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-brand-900/85 text-gold-200 ring-2 ring-gold-400 transition group-hover:scale-110">
               <PlayIcon width={26} height={26} />
             </span>
-            <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-2 py-0.5 text-xs text-white">{lessonsLabel(items.length)}</span>
+            <span className="absolute bottom-2 right-2 rounded-md bg-black/75 px-2 py-0.5 text-xs text-white">{lessonsLabel(items.length, audio)}</span>
           </button>
         )}
         {children}
@@ -86,9 +86,9 @@ export function PlaylistPlayer({ title, items, children }: { title: string; item
       <div className="relative border-t border-gold-200 lg:border-r lg:border-t-0">
         <div className="flex flex-col lg:absolute lg:inset-0">
           <p className="flex items-center justify-between gap-3 bg-beige px-4 py-3 text-sm font-semibold text-brand-900">
-            دروس السلسلة <span className="font-normal text-muted">{lessonsLabel(items.length)}</span>
+            {audio ? "مقاطع الكتاب المسموع" : "دروس السلسلة"} <span className="font-normal text-muted">{lessonsLabel(items.length, audio)}</span>
           </p>
-          <ol ref={list} aria-label={`دروس ${title}`} className="max-h-96 min-h-0 flex-1 divide-y divide-gold-100 overflow-y-auto overscroll-contain lg:max-h-none">
+          <ol ref={list} aria-label={`${audio ? "مقاطع" : "دروس"} ${title}`} className="max-h-96 min-h-0 flex-1 divide-y divide-gold-100 overflow-y-auto overscroll-contain lg:max-h-none">
             {items.map((item, i) => (
               <li key={item.id}>
                 <button type="button" onClick={() => play(i)} aria-current={frame && i === current ? "true" : undefined}

@@ -68,6 +68,8 @@ export type PlaylistItem = { id: string; title: string };
 
 export type Video = {
   id: string;
+  /** شرح للعلماء، أو قراءة صوتية للكتاب نفسه (والعالم حينها هو القارئ). */
+  kind: "explanation" | "audio";
   title: string;
   scholar: string | null;
   youtube_id: string | null;

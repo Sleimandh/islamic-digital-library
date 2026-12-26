@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { BookCover } from "@/components/BookCover";
 import { BookGrid } from "@/components/BookCard";
 import { FavoriteButton, ShareButton } from "@/components/BookActions";
-import { BookOpenIcon, DownloadIcon } from "@/components/icons";
+import { BookOpenIcon, DownloadIcon, HeadphonesIcon } from "@/components/icons";
 import { Breadcrumbs, SectionHeading } from "@/components/ui";
 import { VideoGrid } from "@/components/VideoGrid";
 import { formatDate, formatFileSize, formatNumber, volumeName, volumesLabel } from "@/lib/arabic";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/books/[slug]">): 
 export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
   const book = await getBookBySlug(decodeSlug((await params).slug));
   if (!book) notFound();
-  const [related, videos] = await Promise.all([getRelatedBooks(book), getBookVideos(book.id)]);
+  const [related, { videos, audio }] = await Promise.all([getRelatedBooks(book), getBookVideos(book.id)]);
   const url = `${SITE_URL}${bookUrl(book.slug)}`;
   const volumes = book.volumes;
   const multi = volumes.length > 0;
@@ -110,6 +110,11 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
           ) : (
             <p className="rounded-xl bg-beige p-4 text-center text-sm text-muted">ملف الكتاب غير متوفر حالياً.</p>
           )}
+          {audio.length > 0 && (
+            <a href="#listen" className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-gold-500 bg-white px-4 py-3 font-semibold text-brand-900 hover:bg-gold-100">
+              <HeadphonesIcon /> الاستماع إلى الكتاب
+            </a>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <FavoriteButton bookId={book.id} />
             <ShareButton title={book.title} url={url} />
@@ -161,6 +166,13 @@ export default async function BookPage({ params }: PageProps<"/books/[slug]">) {
                   );
                 })}
               </ol>
+            </section>
+          )}
+
+          {audio.length > 0 && (
+            <section id="listen" className="mt-10 scroll-mt-24">
+              <h2 className="mb-4 font-display text-2xl font-bold text-brand-900">استمع إلى الكتاب</h2>
+              <VideoGrid videos={audio} showBook={false} gridClassName="sm:grid-cols-2" />
             </section>
           )}
 

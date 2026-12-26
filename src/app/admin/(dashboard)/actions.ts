@@ -216,13 +216,20 @@ export async function deleteAuthor(id: string): Promise<ActionResult> {
 export async function saveVideo(form: FormData): Promise<ActionResult> {
   const { db } = await requireAdmin();
   const id = s(form.get("id"), 64);
-  const title = s(form.get("title"), 300);
-  if (!title) return { ok: false, error: "عنوان الشرح مطلوب" };
+  const kind = form.get("kind") === "audio" ? "audio" : "explanation";
+  let title = s(form.get("title"), 300);
+  if (!title && kind === "explanation") return { ok: false, error: "عنوان الشرح مطلوب" };
   const ref = parseYouTubeUrl(s(form.get("url"), 500) || "");
   if (!ref) return { ok: false, error: "رابط يوتيوب غير صالح" };
   if (ref.youtube_id && form.get("scope") === "video") ref.playlist_id = null;
   const category_id = Number(form.get("category_id")) || null;
   const book_id = s(form.get("book_id"), 64);
+  if (kind === "audio" && !book_id) return { ok: false, error: "اختر الكتاب المسموع" };
+  if (!title) {
+    const { data } = await db.from("books").select("title").eq("id", book_id!).maybeSingle();
+    if (!data) return { ok: false, error: "الكتاب غير موجود" };
+    title = data.title as string;
+  }
   if (!category_id && !book_id) return { ok: false, error: "اختر قسماً أو كتاباً يظهر فيه الشرح" };
 
   // معرّفات الدروس يقرؤها متصفح المشرف من مشغّل يوتيوب؛ وإن لم تصل لم تُمَس الدروس المحفوظة لنفس القائمة
@@ -237,7 +244,7 @@ export async function saveVideo(form: FormData): Promise<ActionResult> {
   } else playlist = { playlist_items: null };
 
   const record = {
-    ...ref, ...playlist, title, category_id, book_id,
+    ...ref, ...playlist, kind, title, category_id, book_id,
     scholar: s(form.get("scholar"), 200),
     level: parseLevel(form.get("level")),
     sort_order: Math.trunc(Number(form.get("sort_order"))) || 0,

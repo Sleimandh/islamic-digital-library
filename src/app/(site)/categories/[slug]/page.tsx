@@ -51,9 +51,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
   const [{ books, total }, subcategories, levels] = await Promise.all([
     searchBooks({ category: cat.slug, sort, page }),
     getSubcategories(cat.id),
-    isSubject && page === 1 ? getSectionLevels(cat.id) : Promise.resolve({ books: [], videos: [] }),
+    isSubject && page === 1 ? getSectionLevels(cat.id) : Promise.resolve({ books: [], videos: [], audio: [] }),
   ]);
-  const { videos } = levels;
+  const { videos, audio } = levels;
   const counts = subcategories.length ? await getCategoryCounts() : {};
   const href = (p: Record<string, string | number>) => buildHref(`/categories/${cat.slug}`, { sort, page, ...p });
 
@@ -91,6 +91,12 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
           <section className="mb-14">
             <SectionHeading title="شروح العلماء" subtitle="دروس مرئية في شرح كتب هذا القسم" />
             {videos.length ? <VideoGrid videos={videos} /> : <EmptyState title="ستُضاف الشروح المرئية قريباً" />}
+          </section>
+        )}
+        {audio.length > 0 && (
+          <section className="mb-14">
+            <SectionHeading title="كتب مسموعة" subtitle="استمع إلى قراءة كتب هذا القسم" />
+            <VideoGrid videos={audio} />
           </section>
         )}
         {/* الصفحة الرئيسية لطلب العلم مدخل للأقسام فقط، والكتب داخل كل قسم */}
