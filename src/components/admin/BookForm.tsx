@@ -7,8 +7,9 @@ import { quickAddAuthor, saveBook } from "@/app/admin/(dashboard)/actions";
 import { Field, Progress, inputCls } from "@/components/admin/fields";
 import { guessPdfPages, uploadToR2 } from "@/components/admin/upload";
 import { formatFileSize, formatNumber, volumesLabel } from "@/lib/arabic";
-import { categoryTree } from "@/lib/category-tree";
-import type { Book, Category } from "@/lib/types";
+import { LEARNING_SLUG, categoryTree } from "@/lib/category-tree";
+import { LEVELS } from "@/lib/learning";
+import type { Book, Category, Level } from "@/lib/types";
 import { coverUrl } from "@/lib/urls";
 
 type AuthorOpt = { id: string; name: string };
@@ -27,7 +28,8 @@ type VolRow = {
 const newUid = () => Math.random().toString(36).slice(2);
 const byName = (a: File, b: File) => a.name.localeCompare(b.name, "ar", { numeric: true });
 
-export function BookForm({ book, categories, authors: initialAuthors }: { book?: Book; categories: Category[]; authors: AuthorOpt[] }) {
+/** levels: مستوى الكتاب في كل قسم من أقسام طلب العلم (رقم القسم ← المستوى). */
+export function BookForm({ book, categories, authors: initialAuthors, levels = {} }: { book?: Book; categories: Category[]; authors: AuthorOpt[]; levels?: Record<number, Level> }) {
   const router = useRouter();
   const [authors, setAuthors] = useState(initialAuthors);
   const [authorId, setAuthorId] = useState(book?.author_id || "");
@@ -210,12 +212,23 @@ export function BookForm({ book, categories, authors: initialAuthors }: { book?:
           {tree.filter((c) => c.children.length).map((parent) => (
             <fieldset key={parent.id} className="mt-3 rounded-xl border border-gold-200 bg-gold-100/30 p-3">
               <legend className="px-2 text-sm font-semibold text-brand-900">أقسام «{parent.name}» (اختياري)</legend>
+              {parent.slug === LEARNING_SLUG && <p className="mb-2 px-1 text-xs text-muted">بعد اختيار القسم حدّد المستوى ليظهر الكتاب في صفحة ذلك المستوى.</p>}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {parent.children.map((c) => (
-                  <label key={c.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-gold-100 bg-white px-3 py-2 text-sm has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
-                    <input type="checkbox" name="categories" value={c.id} defaultChecked={bookCats.has(c.id)} className="accent-brand-700" />
-                    {c.name}
-                  </label>
+                  <div key={c.id} className="group rounded-lg border border-gold-100 bg-white text-sm has-[input:checked]:border-brand-600 has-[input:checked]:bg-brand-50">
+                    <label className="flex cursor-pointer items-center gap-2 px-3 py-2">
+                      <input type="checkbox" name="categories" value={c.id} defaultChecked={bookCats.has(c.id) || c.id in levels} className="accent-brand-700" />
+                      {c.name}
+                    </label>
+                    {parent.slug === LEARNING_SLUG && (
+                      <div className="hidden px-2 pb-2 group-has-[input:checked]:block">
+                        <select name={`level_${c.id}`} defaultValue={levels[c.id] ?? ""} aria-label={`المستوى في ${c.name}`} className="w-full rounded-md border border-gold-400 bg-white px-2 py-1.5 text-sm">
+                          <option value="">اختر المستوى…</option>
+                          {LEVELS.map((l) => <option key={l.level} value={l.level}>{l.name} ({l.label})</option>)}
+                        </select>
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             </fieldset>
