@@ -29,8 +29,9 @@ export function FlipCards({ cards }: { cards: LearningCard[] }) {
     go(0);
   }
 
+  // القص الأفقي يمنع تمدد صفحة الجوال لحظة دخول البطاقة من الجانب
   return (
-    <div>
+    <div className="-mx-4 overflow-x-clip px-4">
       <div className="mb-4 flex items-center justify-between text-sm">
         <p className="font-semibold text-muted" aria-live="polite">البطاقة {formatNumber(at + 1)} من {formatNumber(order.length)}</p>
         {order.length > 1 && <button type="button" onClick={shuffle} className="font-semibold text-brand-700 hover:text-gold-700">خلط البطاقات</button>}

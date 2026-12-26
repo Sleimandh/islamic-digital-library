@@ -209,7 +209,7 @@ export async function getQuizCounts(categoryId: number): Promise<number[]> {
   return counts;
 }
 
-export const CARD_SELECT = "id, category_id, front, back, sort_order, is_published";
+export const CARD_SELECT = "id, category_id, level, front, back, sort_order, is_published";
 
 export async function getLearningCards(categoryId: number): Promise<LearningCard[]> {
   const db = getPublicClient();

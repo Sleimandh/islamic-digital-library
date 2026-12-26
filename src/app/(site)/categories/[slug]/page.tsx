@@ -17,7 +17,7 @@ import { CATEGORY_QUOTES } from "@/lib/category-quotes";
 import { LEARNING_SLUG } from "@/lib/category-tree";
 import { LEVELS } from "@/lib/learning";
 import { buildHref, pageNum, str } from "@/lib/params";
-import { PAGE_SIZE, getCategoryBySlug, getCategoryContext, getCategoryCounts, getSectionLevels, getSubcategories, searchBooks } from "@/lib/queries";
+import { PAGE_SIZE, getCategoryBySlug, getCategoryContext, getCategoryCounts, getLearningCards, getSectionLevels, getSubcategories, searchBooks } from "@/lib/queries";
 import type { BookSort } from "@/lib/types";
 
 
@@ -48,10 +48,11 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
 
   const sort = (SORTS.some((s) => s.value === str(sp, "sort")) ? str(sp, "sort") : "newest") as BookSort;
   const page = pageNum(sp);
-  const [{ books, total }, subcategories, levels] = await Promise.all([
+  const [{ books, total }, subcategories, levels, cards] = await Promise.all([
     searchBooks({ category: cat.slug, sort, page }),
     getSubcategories(cat.id),
     isSubject && page === 1 ? getSectionLevels(cat.id) : Promise.resolve({ books: [], videos: [], audio: [] }),
+    isSubject && page === 1 ? getLearningCards(cat.id) : [],
   ]);
   const { videos, audio } = levels;
   const counts = subcategories.length ? await getCategoryCounts() : {};
@@ -83,6 +84,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<"
           <SubjectHub
             category={cat}
             books={LEVELS.map(({ level }) => levels.books.filter((b) => b.level === level).length)}
+            cards={cards}
             videos={LEVELS.map(({ level }) => videos.filter((v) => v.level === level).length)}
           />
         )}

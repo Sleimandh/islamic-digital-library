@@ -5,8 +5,9 @@ import { useState, type ReactNode } from "react";
 import { addCards, addQuestions, updateCard, updateQuestion, type ActionResult } from "@/app/admin/(dashboard)/actions";
 import { Field, inputCls } from "@/components/admin/fields";
 import { formatNumber } from "@/lib/arabic";
+import { LEVELS, parseLevel } from "@/lib/learning";
 import { parseCards, parseQuestions } from "@/lib/bulk-text";
-import type { LearningCard, QuestionInput, QuizQuestion } from "@/lib/types";
+import type { LearningCard, Level, QuestionInput, QuizQuestion } from "@/lib/types";
 
 const submitCls = "rounded-xl bg-brand-800 px-6 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-60";
 
@@ -149,8 +150,9 @@ function QuestionForm({ categoryId, test, editing, listHref }: { categoryId: num
 }
 
 // ---------------------------------------------------------------- البطاقات
-export function CardEditor({ categoryId, editing, listHref }: { categoryId: number; editing?: LearningCard; listHref: string }) {
+export function CardEditor({ categoryId, level: initial, editing, listHref }: { categoryId: number; level: Level | null; editing?: LearningCard; listHref: string }) {
   const { busy, save, status, router } = useSave();
+  const [level, setLevel] = useState<Level | null>(editing ? editing.level : initial);
   const [front, setFront] = useState(editing?.front ?? "");
   const [back, setBack] = useState(editing?.back ?? "");
 
@@ -158,12 +160,20 @@ export function CardEditor({ categoryId, editing, listHref }: { categoryId: numb
     e.preventDefault();
     if (editing) {
       const order = Number(new FormData(e.currentTarget).get("sort_order"));
-      save(() => updateCard(editing.id, { front, back }, order), "تم الحفظ.", () => router.push(listHref));
+      save(() => updateCard(editing.id, level, { front, back }, order), "تم الحفظ.", () => router.push(listHref));
     } else {
-      save(() => addCards(categoryId, [{ front, back }]), "تمت إضافة البطاقة.", () => { setFront(""); setBack(""); });
+      save(() => addCards(categoryId, level, [{ front, back }]), "تمت إضافة البطاقة.", () => { setFront(""); setBack(""); });
     }
   }
 
+  const levelField = (
+    <Field label="المستوى" hint="تظهر البطاقة في صفحة مستواها" className="mb-4 max-w-xs">
+      <select value={level ?? ""} onChange={(e) => setLevel(parseLevel(e.target.value))} className={inputCls}>
+        <option value="">عامة (كل المستويات)</option>
+        {LEVELS.map((l) => <option key={l.level} value={l.level}>{l.name}</option>)}
+      </select>
+    </Field>
+  );
   const single = (
     <form onSubmit={onSubmit} className="space-y-4">
       <Field label="وجه البطاقة *" hint="السؤال أو المصطلح"><textarea required rows={2} maxLength={500} value={front} onChange={(e) => setFront(e.target.value)} className={`${inputCls} font-display text-lg`} /></Field>
@@ -175,16 +185,17 @@ export function CardEditor({ categoryId, editing, listHref }: { categoryId: numb
       </div>
     </form>
   );
-  if (editing) return <div className="rounded-2xl border border-gold-200 bg-white p-5 sm:p-6">{single}</div>;
+  if (editing) return <div className="rounded-2xl border border-gold-200 bg-white p-5 sm:p-6">{levelField}{single}</div>;
   return (
-    <AddTabs singleLabel="بطاقة واحدة" bulkLabel="لصق عدة بطاقات" single={single} bulk={
+    <AddTabs singleLabel="بطاقة واحدة" bulkLabel="لصق عدة بطاقات" single={<>{levelField}{single}</>} bulk={<>
+      {levelField}
       <BulkForm
         parse={parseCards}
-        onSave={(items) => addCards(categoryId, items)}
+        onSave={(items) => addCards(categoryId, level, items)}
         unit="بطاقة"
         help="اترك سطراً فارغاً بين كل بطاقة وأخرى. السطر الأول وجه البطاقة، وما بعده ظهرها."
         example={"السؤال أو المصطلح الأول\nالجواب أو التعريف\n\nالسؤال أو المصطلح الثاني\nالجواب أو التعريف"}
       />
-    } />
+    </>} />
   );
 }

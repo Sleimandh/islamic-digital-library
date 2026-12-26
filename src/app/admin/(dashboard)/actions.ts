@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { parseLevel } from "@/lib/learning";
 import { deleteObject } from "@/lib/r2";
 import { uniqueSlug } from "@/lib/slug";
-import type { PlaylistItem, QuestionInput } from "@/lib/types";
+import type { Level, PlaylistItem, QuestionInput } from "@/lib/types";
 import { parseYouTubeUrl, PLAYLIST_UNREADABLE } from "@/lib/youtube";
 import { fetchPlaylistItems } from "@/lib/youtube-titles";
 
@@ -379,7 +379,7 @@ function cleanCard(c: CardInput): CardInput | string {
   return { front, back };
 }
 
-export async function addCards(categoryId: number, list: CardInput[]): Promise<ActionResult> {
+export async function addCards(categoryId: number, level: Level | null, list: CardInput[]): Promise<ActionResult> {
   const { db } = await requireAdmin();
   if (!Array.isArray(list) || !list.length || list.length > 500) return { ok: false, error: "أضف من بطاقة واحدة إلى ٥٠٠ بطاقة في المرة" };
   const { data: last } = await db.from("learning_cards").select("sort_order")
@@ -389,7 +389,7 @@ export async function addCards(categoryId: number, list: CardInput[]): Promise<A
   for (const [i, raw] of list.entries()) {
     const c = cleanCard(raw);
     if (typeof c === "string") return { ok: false, error: list.length > 1 ? `البطاقة ${i + 1}: ${c}` : c };
-    rows.push({ ...c, category_id: categoryId, sort_order: next + i });
+    rows.push({ ...c, category_id: categoryId, level: parseLevel(level), sort_order: next + i });
   }
   const { error } = await db.from("learning_cards").insert(rows);
   if (error) return { ok: false, error: error.message };
@@ -397,11 +397,11 @@ export async function addCards(categoryId: number, list: CardInput[]): Promise<A
   return { ok: true };
 }
 
-export async function updateCard(id: string, raw: CardInput, order: number): Promise<ActionResult> {
+export async function updateCard(id: string, level: Level | null, raw: CardInput, order: number): Promise<ActionResult> {
   const { db } = await requireAdmin();
   const c = cleanCard(raw);
   if (typeof c === "string") return { ok: false, error: c };
-  const { error } = await db.from("learning_cards").update({ ...c, sort_order: Math.trunc(order) || 0 }).eq("id", id);
+  const { error } = await db.from("learning_cards").update({ ...c, level: parseLevel(level), sort_order: Math.trunc(order) || 0 }).eq("id", id);
   if (error) return { ok: false, error: error.message };
   refreshPublic();
   return { ok: true };
