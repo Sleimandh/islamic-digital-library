@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookGrid } from "@/components/BookCard";
-import { FlipCards } from "@/components/FlipCards";
+import { CardDecks } from "@/components/CardDecks";
 import { LearningMedallion } from "@/components/LearningMedallion";
 import { TestCallout } from "@/components/TestCallout";
 import { VideoGrid } from "@/components/VideoGrid";
@@ -82,7 +82,7 @@ export default async function LevelPage({ params, searchParams }: Props) {
         {cards.length > 0 && (
           <section className="mb-14">
             <SectionHeading title="بطاقات المستوى" subtitle="اقرأ السؤال، واستحضر الجواب، ثم اقلب البطاقة لتتأكد" />
-            <div className="mx-auto max-w-3xl"><FlipCards key={info.level} cards={cards} /></div>
+            <div className="mx-auto max-w-3xl"><CardDecks key={info.level} cards={cards} /></div>
           </section>
         )}
         <TestCallout category={cat} test={info.level} title={testName(info.level)} text="أنهيت هذا المستوى؟ اختبر ما تعلّمته" />

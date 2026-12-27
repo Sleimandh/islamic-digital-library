@@ -44,6 +44,7 @@ export default async function SubjectTestPage({ params }: Props) {
           <Quiz
             title={testName(test)}
             questions={questions}
+            split={test !== 0}
             size={test === 0 ? PLACEMENT_SIZE : undefined}
             placementSlug={test === 0 ? cat.slug : undefined}
             back={{ href: all, label: "كل الاختبارات" }}

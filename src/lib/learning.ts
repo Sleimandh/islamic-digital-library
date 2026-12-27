@@ -16,6 +16,17 @@ export const parseLevel = (v: unknown): Level | null => {
 /** عدد أسئلة الاختبار التمهيدي؛ لا يُفتح للزوار قبل اكتماله. */
 export const PLACEMENT_SIZE = 20;
 
+/** حجم الجزء الواحد: ما زاد عليه من أسئلة المستوى أو بطاقاته يُقسم أجزاءً متقاربة، بترتيب المشرف. */
+export const PART_SIZE = 30;
+
+export function splitParts<T>(list: T[]): T[][] {
+  const n = Math.max(1, Math.ceil(list.length / PART_SIZE));
+  const base = Math.floor(list.length / n);
+  const extra = list.length % n;
+  const start = (i: number) => i * base + Math.min(i, extra);
+  return Array.from({ length: n }, (_, i) => list.slice(start(i), start(i + 1)));
+}
+
 /** أسماء اختبارات القسم بحسب عمود test. */
 export const testName = (test: number) => (test === 0 ? "الاختبار التمهيدي" : `اختبار ${LEVELS[test - 1].name}`);
 

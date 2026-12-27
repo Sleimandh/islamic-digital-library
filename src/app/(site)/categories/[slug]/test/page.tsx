@@ -5,7 +5,7 @@ import { Quiz } from "@/components/Quiz";
 import { ChevronLeft } from "@/components/icons";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { formatNumber } from "@/lib/arabic";
-import { LEVELS, PLACEMENT_SIZE, testName, testUrl } from "@/lib/learning";
+import { LEVELS, PART_SIZE, PLACEMENT_SIZE, testName, testUrl } from "@/lib/learning";
 import { shortSectionName } from "@/lib/learning-sections";
 import { getCategoryContext, getQuizCounts, getQuizQuestions } from "@/lib/queries";
 
@@ -71,7 +71,7 @@ export default async function TestPage({ params }: Props) {
                   <span className="mt-1 block font-display text-2xl font-bold text-brand-900">{testName(level)}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-sm text-muted sm:mt-3">
-                  {counts[level] ? `عدد الأسئلة: ${formatNumber(counts[level])}` : "قريباً"} <ChevronLeft width={18} height={18} />
+                  {counts[level] ? `عدد الأسئلة: ${formatNumber(counts[level])}${counts[level] > PART_SIZE ? ` في ${formatNumber(Math.ceil(counts[level] / PART_SIZE))} أجزاء` : ""}` : "قريباً"} <ChevronLeft width={18} height={18} />
                 </span>
               </Link>
             </li>

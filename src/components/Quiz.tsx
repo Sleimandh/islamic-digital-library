@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CheckIcon, ChevronLeft, ChevronRight, CloseIcon, QuizIcon } from "@/components/icons";
 import { formatNumber } from "@/lib/arabic";
-import { LEVELS, levelUrl, recommendedLevel, testUrl } from "@/lib/learning";
+import { LEVELS, levelUrl, recommendedLevel, splitParts, testUrl } from "@/lib/learning";
 import type { QuizQuestion } from "@/lib/types";
 
 type Props = {
@@ -12,6 +12,8 @@ type Props = {
   questions: QuizQuestion[];
   /** عدد أسئلة المحاولة؛ تُختار عشوائياً إن أضاف المشرف أكثر منه. */
   size?: number;
+  /** يقسم الأسئلة الكثيرة أجزاءً يختار منها الزائر. */
+  split?: boolean;
   /** الاختبار التمهيدي لقسم تعلّم: يقترح مستوى في النتيجة. */
   placementSlug?: string;
   back: { href: string; label: string };
@@ -32,7 +34,9 @@ function sample<T>(list: T[], n: number): T[] {
   return idx.slice(0, n).sort((a, b) => a - b).map((i) => list[i]);
 }
 
-export function Quiz({ title, questions, size, placementSlug, back }: Props) {
+export function Quiz({ title, questions, size, split, placementSlug, back }: Props) {
+  const parts = split ? splitParts(questions) : [questions];
+  const [part, setPart] = useState(0);
   const [run, setRun] = useState<QuizQuestion[] | null>(null);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [at, setAt] = useState(0);
@@ -49,8 +53,9 @@ export function Quiz({ title, questions, size, placementSlug, back }: Props) {
     if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start", behavior: "instant" });
   }, [run, at, done]);
 
-  function start() {
-    const picked = sample(questions, count);
+  function start(p: number) {
+    const picked = sample(parts[p], size ?? parts[p].length);
+    setPart(p);
     setRun(picked);
     setAnswers(picked.map(() => null));
     setAt(0);
@@ -70,7 +75,20 @@ export function Quiz({ title, questions, size, placementSlug, back }: Props) {
         <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-800 text-gold-200"><QuizIcon width={40} height={40} /></span>
         <h2 className="mt-5 font-display text-3xl font-bold text-brand-900">{title}</h2>
         <p className="mt-3 leading-8 text-muted">عدد الأسئلة: {formatNumber(count)} · اختيار من متعدد<br />يظهر الجواب الصحيح وشرحه بعد كل إجابة، والنتيجة في النهاية.</p>
-        <button type="button" onClick={start} className="shine-button mt-7 rounded-full px-10 py-3.5 text-lg font-bold text-brand-950">ابدأ الاختبار</button>
+        {parts.length > 1 ? (
+          <ul className="mx-auto mt-7 grid max-w-xl gap-3 sm:grid-cols-3">
+            {parts.map((list, p) => (
+              <li key={p}>
+                <button type="button" onClick={() => start(p)} className="shine-button w-full rounded-2xl px-4 py-3.5 text-brand-950">
+                  <span className="block text-lg font-bold">ابدأ الجزء {formatNumber(p + 1)}</span>
+                  <span className="block text-sm">{formatNumber(list.length)} سؤالاً</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <button type="button" onClick={() => start(0)} className="shine-button mt-7 rounded-full px-10 py-3.5 text-lg font-bold text-brand-950">ابدأ الاختبار</button>
+        )}
       </div>
     );
   }
@@ -79,7 +97,8 @@ export function Quiz({ title, questions, size, placementSlug, back }: Props) {
     const correct = run.filter((q, i) => answers[i] === q.correct_index).length;
     return (
       <div ref={top} className="scroll-mt-24">
-        <Result correct={correct} total={run.length} placementSlug={placementSlug} back={back} onRetry={start} heading={heading} />
+        <Result correct={correct} total={run.length} placementSlug={placementSlug} back={back} onRetry={() => start(part)} heading={heading} inParts={parts.length > 1}
+          next={part + 1 < parts.length ? { label: `الجزء ${formatNumber(part + 2)}`, onStart: () => start(part + 1) } : undefined} />
         <h3 className="mb-5 mt-12 font-display text-2xl font-bold text-brand-900">مراجعة الإجابات</h3>
         <ol className="space-y-4">
           {run.map((q, i) => <Review key={q.id} q={q} n={i + 1} answer={answers[i]} />)}
@@ -95,7 +114,7 @@ export function Quiz({ title, questions, size, placementSlug, back }: Props) {
   return (
     <div ref={top} className="scroll-mt-24 overflow-hidden rounded-3xl border border-gold-400 bg-white shadow-sm">
       <div className="border-b border-gold-100 px-5 py-4 sm:px-8">
-        <p className="mb-2 text-sm font-semibold text-muted">السؤال {formatNumber(at + 1)} من {formatNumber(run.length)}</p>
+        <p className="mb-2 text-sm font-semibold text-muted">{parts.length > 1 && `الجزء ${formatNumber(part + 1)} · `}السؤال {formatNumber(at + 1)} من {formatNumber(run.length)}</p>
         <div className="h-2 overflow-hidden rounded-full bg-brand-100">
           <div className="bar-fill h-full bg-gradient-to-l from-brand-600 to-gold-500" style={{ transform: `scaleX(${(at + 1) / run.length})` }} />
         </div>
@@ -156,8 +175,8 @@ function Feedback({ q, right }: { q: QuizQuestion; right: boolean }) {
   );
 }
 
-function Result({ correct, total, placementSlug, back, onRetry, heading }: {
-  correct: number; total: number; placementSlug?: string; back: Props["back"]; onRetry: () => void; heading: React.Ref<HTMLHeadingElement>;
+function Result({ correct, total, placementSlug, back, onRetry, inParts, next, heading }: {
+  correct: number; total: number; placementSlug?: string; back: Props["back"]; onRetry: () => void; inParts: boolean; next?: { label: string; onStart: () => void }; heading: React.Ref<HTMLHeadingElement>;
 }) {
   const pct = Math.round((correct / total) * 100);
   const level = placementSlug ? LEVELS[recommendedLevel(correct, total) - 1] : null;
@@ -186,7 +205,8 @@ function Result({ correct, total, placementSlug, back, onRetry, heading }: {
         </div>
       )}
       <div className="mt-7 flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={onRetry} className={secondary}>إعادة الاختبار</button>
+        {next && <button type="button" onClick={next.onStart} className="shine-button rounded-full px-6 py-3 font-bold text-brand-950">ابدأ {next.label}</button>}
+        <button type="button" onClick={onRetry} className={secondary}>إعادة {inParts ? "هذا الجزء" : "الاختبار"}</button>
         <Link href={back.href} className="inline-flex items-center rounded-full border border-white/30 px-6 py-3 font-semibold hover:bg-white/10">{back.label}</Link>
       </div>
     </div>

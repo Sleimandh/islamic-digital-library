@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CardDecks } from "@/components/CardDecks";
 import { FlipCards } from "@/components/FlipCards";
 import { formatNumber } from "@/lib/arabic";
 import { LEVELS } from "@/lib/learning";
@@ -26,7 +27,7 @@ export function LevelCards({ cards }: { cards: LearningCard[] }) {
           ))}
         </div>
       )}
-      <FlipCards key={level} cards={level ? cards.filter((c) => c.level === level) : cards} />
+      {level ? <CardDecks key={level} cards={cards.filter((c) => c.level === level)} /> : <FlipCards cards={cards} />}
     </div>
   );
 }
