@@ -6,11 +6,13 @@ import { useState } from "react";
 import { Logo } from "@/components/Logo";
 import { CloseIcon, HeartIcon, MenuIcon, SearchIcon } from "@/components/icons";
 import { FAQIEH_NAME, FAQIEH_PATH } from "@/lib/faqieh-tabs";
+import { MUTUN_NAME, MUTUN_PATH } from "@/lib/mutun";
 import type { Category } from "@/lib/types";
 
 const NAV = [
   { href: "/", label: "الرئيسية" },
   { href: "/categories", label: "التصنيفات" },
+  { href: MUTUN_PATH, label: MUTUN_NAME },
   { href: "/authors", label: "المؤلفون" },
   { href: "/books?sort=newest", label: "أحدث الكتب" },
   { href: "/books?sort=downloads", label: "الأكثر تحميلاً" },

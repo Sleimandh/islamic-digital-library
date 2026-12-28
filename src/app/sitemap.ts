@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/env";
+import { matnUrl, MUTUN, MUTUN_PATH } from "@/lib/mutun";
 import { getPublicClient } from "@/lib/supabase/public";
 import { authorUrl, bookUrl } from "@/lib/urls";
 
@@ -30,6 +31,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/categories`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${SITE_URL}${MUTUN_PATH}`, changeFrequency: "monthly", priority: 0.9 },
+    ...MUTUN.map((m) => ({ url: `${SITE_URL}${matnUrl(m.slug)}`, changeFrequency: "monthly" as const, priority: 0.8 })),
     { url: `${SITE_URL}/faqieh`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/authors`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE_URL}/books`, lastModified: now, changeFrequency: "daily", priority: 0.7 },

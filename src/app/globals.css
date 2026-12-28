@@ -287,6 +287,105 @@ h1, h2, h3, .font-display {
 }
 .flip-card-back { transform: rotateY(180deg); }
 
+/* ---------- حفظ المتون ---------- */
+.matn { line-height: 2.15; }
+.matn-line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-gold-100);
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+.matn-line-on::before { opacity: 0.75; }
+.mw {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+  border-radius: 0.4em;
+  padding: 0 0.12em;
+  margin: 0 -0.02em;
+  -webkit-tap-highlight-color: transparent;
+}
+.mw::before {
+  content: "";
+  position: absolute;
+  inset: 0.32em -0.06em;
+  border-radius: 0.32em;
+  background: linear-gradient(100deg, #ecd08a, #d4b26a);
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 0.22s ease-out, transform 0.22s var(--ease-out-soft);
+  z-index: -1;
+}
+.matn-line > * { position: relative; z-index: 0; }
+.mw-on { color: var(--color-brand-950); }
+.mw-on::before {
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.09s;
+}
+/* موضع كلمة مخفية: خط ذهبي خافت بعرضها */
+.matn-hidden .mw:not(.mw-on):not([data-shown]),
+.mw-veiled {
+  color: transparent !important;
+  user-select: none;
+}
+.matn-hidden .mw:not(.mw-on):not([data-shown])::before,
+.mw-veiled::before {
+  opacity: 0.4;
+  transform: scaleY(0.62);
+}
+
+.mic-pulse::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #c0392b;
+  opacity: 0;
+  animation: mic-pulse 1.8s ease-out infinite;
+  z-index: -1;
+}
+@keyframes mic-pulse {
+  from { opacity: 0.5; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+
+/* لوحة المتون في الصفحة الرئيسية: رَقّ مذهّب، والبيت تُضيء كلماته تباعاً */
+.mutun-panel {
+  background:
+    radial-gradient(46rem 24rem at 88% 0%, rgba(255, 252, 240, 0.95), transparent 70%),
+    linear-gradient(200deg, #fbf3dc 0%, #f1dfb3 55%, #e2c582 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(138, 106, 36, 0.55),
+    inset 0 0 0 7px rgba(255, 252, 240, 0.5),
+    inset 0 0 0 8px rgba(138, 106, 36, 0.25),
+    0 12px 24px -8px rgba(6, 36, 25, 0.35),
+    0 48px 80px -24px rgba(6, 36, 25, 0.5);
+}
+.demo-word {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.16em;
+}
+.demo-word::before {
+  content: "";
+  position: absolute;
+  inset: 0.28em 0;
+  border-radius: 0.3em;
+  background: var(--color-gold-500);
+  opacity: 0;
+  z-index: -1;
+  animation: demo-word var(--demo-total) linear var(--demo-delay) infinite;
+}
+@keyframes demo-word {
+  0% { opacity: 0; transform: scale(0.86); }
+  1.5%, 7% { opacity: 0.95; transform: none; }
+  9.5%, 100% { opacity: 0; transform: none; }
+}
+
 /* ---------- الانتقال بين الصفحات ---------- */
 ::view-transition {
   pointer-events: none;

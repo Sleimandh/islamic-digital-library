@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { LearningFeature } from "@/components/LearningFeature";
+import { MutunFeature } from "@/components/MutunFeature";
 import { PageHeader } from "@/components/ui";
 import { LEARNING_SLUG } from "@/lib/category-tree";
 import { getCategories, getCategoryCounts, getLibraryStats, getSubcategories } from "@/lib/queries";
@@ -20,6 +21,7 @@ export default async function CategoriesPage() {
     <>
       <PageHeader title="تصنيفات المكتبة" subtitle="أبواب العلم مرتبةً لتيسير الوصول إلى الكتب" breadcrumbs={[{ href: "/categories", label: "التصنيفات" }]} />
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="mb-8 sm:mb-12"><MutunFeature /></div>
         {learning && <div className="mb-14"><LearningFeature category={learning} sections={learningSections} counts={counts} /></div>}
         <CategoryGrid categories={categories.filter((c) => c.slug !== LEARNING_SLUG)} counts={counts} authorCount={stats.authors} />
       </div>

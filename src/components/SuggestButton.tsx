@@ -10,6 +10,8 @@ export function SuggestButton() {
   if (pathname.startsWith("/suggest") || pathname.startsWith("/contact") || pathname.endsWith("/read")) return null;
   // في الاختبارات والبطاقات يغطي الزر «التالي» على الجوال
   if (/^\/categories\/[^/]+\/(test|cards)(\/|$)/.test(pathname)) return null;
+  // مشغّل المتن وشريط التسميع يشغلان أسفل الشاشة
+  if (/^\/mutun\/./.test(pathname)) return null;
   return (
     <Link
       href={buildHref("/suggest", { from: pathname })}
