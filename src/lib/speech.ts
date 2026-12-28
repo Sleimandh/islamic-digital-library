@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { HeardWord } from "@/lib/recitation";
+import type { HeardPhrase } from "@/lib/recitation";
 
 /* واجهة التعرّف على الكلام في المتصفح ليست في تعريفات TypeScript القياسية */
 type Alternative = { transcript: string };
@@ -29,32 +29,44 @@ export function getRecognitionClass(): RecognitionClass | undefined {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 }
 
-const split = (s: string) => s.trim().split(/\s+/).filter(Boolean);
+const GUESSES = 8;
 
-function readResults(e: RecognitionEvent): HeardWord[] {
-  const words: HeardWord[] = [];
+/**
+ * يغيّر المتصفح ظنّه وهو يستمع، وقد يستقر على كلمة خطأ بعد أن سمع الصواب.
+ * فنحفظ لكل عبارة ما ظنّه أولاً وما اقترحه بدلاً منها، ليستعين به التصحيح.
+ */
+function readResults(e: RecognitionEvent, guesses: Set<string>[]): HeardPhrase[] {
+  const phrases: HeardPhrase[] = [];
   for (let r = 0; r < e.results.length; r++) {
     const result = e.results[r];
-    const alternatives: string[] = [];
-    for (let a = 1; a < result.length; a++) alternatives.push(...split(result[a].transcript));
-    for (const text of split(result[0].transcript)) words.push(alternatives.length ? { text, alternatives } : { text });
+    const seen = (guesses[r] ??= new Set());
+    for (let a = 0; a < result.length; a++) {
+      const text = result[a].transcript.trim();
+      if (!text || seen.has(text)) continue;
+      // «إنما الأعمال» بداية «إنما الأعمال بالنيات» فلا تزيد عليها شيئاً
+      for (const old of seen) if (text.startsWith(old)) seen.delete(old);
+      seen.add(text);
+      if (seen.size > GUESSES) seen.delete(seen.values().next().value!);
+    }
+    const text = result[0].transcript.trim();
+    if (text) phrases.push({ text, others: [...seen].filter((s) => s !== text) });
   }
-  return words;
+  return phrases;
 }
 
 /**
- * يستمع إلى القارئ ويعيد كلماته أولاً بأول. المتصفح ينهي الجلسة عند السكوت،
+ * يستمع إلى القارئ ويعيد ما سمعه أولاً بأول. المتصفح ينهي الجلسة عند السكوت،
  * فتُستأنف تلقائياً ويُضم ما سُمع في كل جلسة إلى ما قبلها حتى يوقفها القارئ.
  */
-export function useSpeech(onWords: (words: HeardWord[]) => void) {
+export function useSpeech(onPhrases: (phrases: HeardPhrase[]) => void) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<SpeechError | null>(null);
   const recognition = useRef<Recognition | null>(null);
   const wanted = useRef(false);
-  const committed = useRef<HeardWord[]>([]);
-  const session = useRef<HeardWord[]>([]);
-  const callback = useRef(onWords);
-  useEffect(() => { callback.current = onWords; }, [onWords]);
+  const committed = useRef<HeardPhrase[]>([]);
+  const session = useRef<HeardPhrase[]>([]);
+  const callback = useRef(onPhrases);
+  useEffect(() => { callback.current = onPhrases; }, [onPhrases]);
 
   const stop = useCallback(() => {
     wanted.current = false;
@@ -77,6 +89,7 @@ export function useSpeech(onWords: (words: HeardWord[]) => void) {
       const rec = new Recognizer();
       recognition.current = rec;
       const openedAt = Date.now();
+      const guesses: Set<string>[] = [];
       rec.lang = "ar-SA";
       rec.interimResults = true;
       rec.maxAlternatives = 4;
@@ -85,7 +98,7 @@ export function useSpeech(onWords: (words: HeardWord[]) => void) {
       rec.onresult = (e) => {
         if (recognition.current !== rec) return;
         quickEnds = 0;
-        session.current = readResults(e);
+        session.current = readResults(e, guesses);
         callback.current([...committed.current, ...session.current]);
       };
       rec.onerror = (e) => {

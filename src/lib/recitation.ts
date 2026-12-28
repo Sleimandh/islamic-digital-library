@@ -1,10 +1,10 @@
 import { wordKey } from "@/lib/mutun";
 
-/** ok صحيحة، close قريبة (غالباً من خطأ التعرّف على الصوت)، wrong بدّلها، missed أسقطها، rest لم يصل إليها */
-export type WordStatus = "ok" | "close" | "wrong" | "missed" | "rest";
+/** ok صحيحة، unsure لم نتيقن منها (الغالب أن السماع الآلي أخطأ)، wrong بدّلها، missed أسقطها، rest لم يصل إليها */
+export type WordStatus = "ok" | "unsure" | "wrong" | "missed" | "rest";
 export type WordResult = { status: WordStatus; heard?: string };
-/** كلمة سمعها المتصفح، ومعها الاحتمالات الأخرى التي اقترحها للعبارة نفسها */
-export type HeardWord = { text: string; alternatives?: string[] };
+/** عبارة سمعها المتصفح، ومعها ما ظنّه في أثناء السماع وما اقترحه بدلاً منها */
+export type HeardPhrase = { text: string; others?: string[] };
 export type Extra = { after: number; text: string };
 
 const NUMBERS: Record<string, string[]> = {
@@ -103,34 +103,28 @@ function joinedSimilarity(a: string, b: string, whole: string): number {
 }
 
 const OK = 0.74;
-const CLOSE = 0.58;
-const CLOSE_SHORT = 0.65; // كلمة من ثلاثة أحرف اختلف منها حرف
+const DIFFERENT = 0.52; // دونها كلمة أخرى لا يفسّرها خطأ السماع
 const SKIP = 0.62; // كلفة كلمة ساقطة
 const EXTRA = 0.5; // كلفة كلمة زائدة
 
 /** تُقرأ «ﷺ» جملة كاملة، ومن تركها في التسميع لم يخطئ في المتن */
 const SALAH = ["صلي", "الله", "عليه", "وسلم"];
 
-/**
- * يوازن ما سمعه المتصفح بالمتن كلمة كلمة. من توقف قبل النهاية تبقى كلماته الأخيرة «rest» لا خطأ.
- */
-export function compareRecitation(words: string[], heard: HeardWord[]): { words: WordResult[]; extras: Extra[] } {
-  type Unit = { key: string; word: number; optional: boolean };
-  const units: Unit[] = [];
-  words.forEach((w, word) => {
-    if (w.includes("ﷺ")) SALAH.forEach((key) => units.push({ key, word, optional: true }));
-    const key = wordKey(w);
-    if (key) units.push({ key, word, optional: false });
-  });
-  const said = heard.map((h) => ({ ...h, key: wordKey(h.text) })).filter((h) => h.key);
-  const m = said.length;
-  // من سُمعت منه m كلمة لا يكون قد بلغ أبعد من هذا، فلا تُقارن بقية المتن
-  units.length = Math.min(units.length, m * 2 + 80);
-  const n = units.length;
-  const results: WordResult[] = words.map(() => ({ status: "rest" }));
-  if (!m) return { words: results, extras: [] };
+/** كلمات قصيرة كثيراً ما يبتلعها السماع الآلي بين كلمتين: «و»، «من»، «في»، «أن» */
+const LIGHT = 3;
 
-  const alike = similarityTable(units.map((u) => u.key), said.map((h) => h.key));
+type Unit = { key: string; word: number; optional: boolean };
+/** مواضع التقابل: من الوحدات [i, i + units) ومن المسموع [j, j + said) */
+type Pair = { i: number; j: number; units: number; said: number; score: number };
+
+/**
+ * أرخص مقابلة بين كلمات المتن وما سُمع. «part» تعني أن المسموع جزء من هذا الموضع قد يبدأ من وسطه.
+ */
+function align(units: Unit[], said: string[], part = false): Pair[] {
+  const n = units.length;
+  const m = said.length;
+  if (!n || !m) return [];
+  const alike = similarityTable(units.map((u) => u.key), said);
   const W = m + 1;
   const cost = new Float32Array((n + 1) * W);
   // 1 مقابلة، 2 ساقطة، 3 زائدة، 4 كلمتان من المتن سُمعتا كلمة، 5 كلمة سُمعت كلمتين
@@ -138,7 +132,7 @@ export function compareRecitation(words: string[], heard: HeardWord[]): { words:
   for (let j = 1; j <= m; j++) { cost[j] = j * EXTRA; step[j] = 3; }
   for (let i = 1; i <= n; i++) {
     const skip = units[i - 1].optional ? 0.01 : SKIP;
-    cost[i * W] = cost[(i - 1) * W] + skip;
+    cost[i * W] = part ? 0 : cost[(i - 1) * W] + skip;
     step[i * W] = 2;
     for (let j = 1; j <= m; j++) {
       const s = alike(i - 1, j - 1);
@@ -149,11 +143,11 @@ export function compareRecitation(words: string[], heard: HeardWord[]): { words:
       tryMove(cost[(i - 1) * W + j] + skip, 2);
       tryMove(cost[i * W + j - 1] + EXTRA, 3);
       if (i > 1 && units[i - 2].word !== units[i - 1].word) {
-        const joined = joinedSimilarity(units[i - 2].key, units[i - 1].key, said[j - 1].key);
+        const joined = joinedSimilarity(units[i - 2].key, units[i - 1].key, said[j - 1]);
         if (joined >= 0.8) tryMove(cost[(i - 2) * W + j - 1] + (1 - joined) * 0.4 + 0.02, 4);
       }
       if (j > 1) {
-        const joined = joinedSimilarity(said[j - 2].key, said[j - 1].key, units[i - 1].key);
+        const joined = joinedSimilarity(said[j - 2], said[j - 1], units[i - 1].key);
         if (joined >= 0.8) tryMove(cost[(i - 1) * W + j - 2] + (1 - joined) * 0.4 + 0.02, 5);
       }
       cost[i * W + j] = best;
@@ -164,42 +158,155 @@ export function compareRecitation(words: string[], heard: HeardWord[]): { words:
   // ما بعد آخر كلمة مسموعة ليس خطأ: ابدأ الرجوع من أرخص موضع
   let end = 0;
   for (let i = 1; i <= n; i++) if (cost[i * W + m] <= cost[end * W + m]) end = i;
-
-  const extras: Extra[] = [];
-  const matched = (unit: Unit, status: WordStatus, text?: string) => {
-    if (!unit.optional) results[unit.word] = status === "ok" ? { status } : { status, heard: text };
-    else if (results[unit.word].status === "rest") results[unit.word] = { status: "ok" };
-  };
+  const path: Pair[] = [];
   let i = end;
   let j = m;
   while (i > 0 || j > 0) {
     const move = step[i * W + j];
-    if (move === 1) {
-      const unit = units[i - 1];
-      const word = said[j - 1];
-      const s = alike(i - 1, j - 1);
-      const other = s < OK && word.alternatives?.some((a) => similarity(unit.key, wordKey(a)) >= 0.85);
-      matched(unit, s >= OK || other ? "ok" : s >= (unit.key.length > 3 ? CLOSE : CLOSE_SHORT) ? "close" : "wrong", word.text);
-      i--; j--;
-    } else if (move === 2) {
-      matched(units[i - 1], "missed");
-      i--;
-    } else if (move === 3) {
-      extras.push({ after: i > 0 ? units[i - 1].word : -1, text: said[j - 1].text });
-      j--;
-    } else if (move === 4) {
-      matched(units[i - 1], "ok"); matched(units[i - 2], "ok");
-      i -= 2; j--;
-    } else {
-      matched(units[i - 1], "ok");
-      i--; j -= 2;
-    }
+    if (part && j === 0) break;
+    const pair = { units: move === 3 ? 0 : move === 4 ? 2 : 1, said: move === 2 ? 0 : move === 5 ? 2 : 1 };
+    i -= pair.units;
+    j -= pair.said;
+    path.push({ i, j, ...pair, score: move === 1 ? alike(i, j) : move > 3 ? 1 : 0 });
   }
-  return { words: results, extras: extras.reverse() };
+  return path.reverse();
+}
+
+/**
+ * يقابل حروف موضع مختلف كله دفعة واحدة، فالسماع الآلي يقطع الكلمات في غير مواضعها ويصل بعضها ببعض:
+ * «مِنَ اقْسَامِ» تُسمع «منا قسام». يعيد نصيب كل كلمة من حروفها التي سُمعت، ومعه ما سُمع مكانها.
+ */
+function compareLetters(expected: string[], heard: string[]): number[] {
+  const sound = (k: string) => soundKey(k.length > 4 && k.startsWith("ال") ? k.slice(2) : k) || k;
+  const flat = (keys: string[]) => keys.flatMap((k, w) => [...sound(k)].map((c) => ({ c, w })));
+  const a = flat(expected);
+  const b = flat(heard);
+  const W = b.length + 1;
+  const cost = new Float32Array((a.length + 1) * W);
+  for (let j = 1; j <= b.length; j++) cost[j] = j;
+  const swap = (x: string, y: string) => (x === y ? 0 : NEAR.has(x + y) ? 0.35 : 1.2);
+  for (let i = 1; i <= a.length; i++) {
+    cost[i * W] = i;
+    for (let j = 1; j <= b.length; j++) cost[i * W + j] = Math.min(cost[(i - 1) * W + j] + 1, cost[i * W + j - 1] + 1, cost[(i - 1) * W + j - 1] + swap(a[i - 1].c, b[j - 1].c));
+  }
+  const kept = expected.map(() => 0);
+  const added = expected.map(() => 0);
+  let i = a.length;
+  let j = b.length;
+  while (i > 0 && j > 0) {
+    const s = swap(a[i - 1].c, b[j - 1].c);
+    if (cost[i * W + j] === Math.fround(cost[(i - 1) * W + j - 1] + s)) { kept[a[i - 1].w] += Math.max(0, 1 - s); i--; j--; }
+    else if (cost[i * W + j] === cost[(i - 1) * W + j] + 1) i--;
+    else { added[a[i - 1].w]++; j--; }
+  }
+  const length = expected.map((k) => sound(k).length);
+  return expected.map((_, w) => kept[w] / Math.max(length[w], kept[w] + added[w]));
+}
+
+const splitWords = (s: string) => s.split(/\s+/).filter((w) => wordKey(w));
+
+/**
+ * يوازن ما سمعه المتصفح بالمتن كلمة كلمة. من توقف قبل النهاية تبقى كلماته الأخيرة «rest» لا خطأ.
+ *
+ * التعرّف الآلي على الصوت يخطئ في السماع، فلا تُعدّ الكلمة خطأ إلا بعد أن تفوتها كل فرصة:
+ * ما ظنّه المتصفح أولاً ثم غيّره، وما أعاده القارئ مرة ثانية، وحروف الموضع مجتمعة إن قُطعت كلماته خطأ.
+ * وما بقي محتملاً يُحكم عليه بأنه «unsure» لا بأنه خطأ.
+ */
+export function compareRecitation(words: string[], heard: HeardPhrase[]): { words: WordResult[]; extras: Extra[] } {
+  let units: Unit[] = [];
+  words.forEach((w, word) => {
+    if (w.includes("ﷺ")) SALAH.forEach((key) => units.push({ key, word, optional: true }));
+    const key = wordKey(w);
+    if (key) units.push({ key, word, optional: false });
+  });
+  const said = heard.flatMap((h, phrase) => splitWords(h.text).map((text) => ({ text, key: wordKey(text), phrase })));
+  const results: WordResult[] = words.map(() => ({ status: "rest" }));
+  if (!said.length) return { words: results, extras: [] };
+  // من سُمعت منه m كلمة لا يكون قد بلغ أبعد من هذا، فلا تُقارن بقية المتن
+  units = units.slice(0, said.length * 2 + 80);
+
+  const path = align(units, said.map((s) => s.key));
+  /** أعلى تشابه لكل وحدة؛ ومن بلغت OK فهي صحيحة */
+  const best = units.map(() => 0);
+  let end = 0;
+  for (const p of path) for (let k = 0; k < p.units; k++) { best[p.i + k] = p.score; end = p.i + k + 1; }
+
+  /** يبحث عن كلمات مسموعة بين الوحدات [from, to)، ولا يفيد إلا في تصحيح ما لم يُسمع أولاً */
+  const listenAgain = (text: string[], from: number, to: number) => {
+    from = Math.max(0, from);
+    to = Math.min(end, to);
+    if (!text.length || !best.slice(from, to).some((s) => s < OK)) return;
+    const found = align(units.slice(from, to), text.map(wordKey), true).filter((p) => p.units && p.score >= OK);
+    for (const p of found) {
+      // كلمة قصيرة وحدها لا تدل على أنه أعاد الموضع
+      const alone = !found.some((q) => q !== p && Math.abs(q.i - p.i) <= 2);
+      if (alone && units[from + p.i].key.length <= LIGHT) continue;
+      for (let k = 0; k < p.units; k++) best[from + p.i + k] = Math.max(best[from + p.i + k], p.score);
+    }
+  };
+
+  // 1. ما ظنّه المتصفح في العبارة نفسها قبل أن يستقر على غيره
+  const span = heard.map(() => [Infinity, -1]);
+  for (const p of path) if (p.units && p.said) { const s = span[said[p.j].phrase]; s[0] = Math.min(s[0], p.i); s[1] = Math.max(s[1], p.i + p.units); }
+  heard.forEach((h, k) => { if (span[k][1] >= 0) h.others?.forEach((other) => listenAgain(splitWords(other), span[k][0] - 3, span[k][1] + 3)); });
+
+  // 2. ما أعاده القارئ: كلام زائد يطابق موضعاً قريباً قبله أو بعده
+  const extras: Extra[] = [];
+  for (let k = 0; k < path.length; k++) {
+    if (path[k].units) continue;
+    let to = k;
+    while (path[to + 1] && !path[to + 1].units) to++;
+    const text = path.slice(k, to + 1).map((p) => said[p.j].text);
+    const at = path[k].i;
+    listenAgain(text, at - text.length - 12, at + text.length + 4);
+    const nearby = new Set(units.slice(Math.max(0, at - text.length - 12), at + text.length + 4).map((u) => u.key));
+    const word = at > 0 ? units[at - 1].word : -1;
+    for (const t of text) if (![...nearby].some((key) => similarity(key, wordKey(t)) >= OK)) extras.push({ after: word, text: t });
+    k = to;
+  }
+
+  // 3. ما بقي مختلفاً: يُنظر في حروف الموضع كله ثم يُحكم على كل كلمة فيه
+  const set = (u: number, status: WordStatus, text?: string) => {
+    const { word, optional } = units[u];
+    if (!optional) results[word] = status === "ok" || !text ? { status } : { status, heard: text };
+    else if (results[word].status === "rest") results[word] = { status: "ok" };
+  };
+  for (let k = 0; k < path.length; k++) {
+    const good = (p: Pair) => p.units > 0 && best.slice(p.i, p.i + p.units).every((s) => s >= OK);
+    if (good(path[k])) { for (let u = 0; u < path[k].units; u++) set(path[k].i + u, "ok"); continue; }
+    let to = k;
+    while (path[to + 1] && !good(path[to + 1])) to++;
+    const block = path.slice(k, to + 1);
+    const missing = block.filter((p) => p.units);
+    if (missing.length) {
+      const from = missing[0].i;
+      const keys = units.slice(from, missing[missing.length - 1].i + missing[missing.length - 1].units);
+      const others = block.filter((p) => p.said);
+      const letters = others.length ? compareLetters(keys.map((u) => u.key), others.flatMap((p) => said.slice(p.j, p.j + p.said).map((s) => s.key))) : [];
+      const required = keys.filter((u) => !u.optional).length;
+      // موضع طويل لم يُفهم منه شيء: الغالب أن الصوت لم يكن واضحاً
+      const lost = others.length > 0 && required > 4 && Math.max(...letters) < 0.8;
+      for (const p of missing) {
+        for (let u = p.i; u < p.i + p.units; u++) {
+          const score = Math.max(best[u], letters[u - from] ?? 0);
+          const text = p.said ? said.slice(p.j, p.j + p.said).map((s) => s.text).join(" ") : undefined;
+          const short = units[u].key.length <= LIGHT;
+          // «ث» مكان «ثقة» كلمة لم يكتمل سماعها، لا كلمة أخرى
+          const fragment = text !== undefined && wordKey(text).length * 2 < units[u].key.length;
+          if (score >= OK) set(u, "ok");
+          else if (score >= DIFFERENT || lost || fragment) set(u, "unsure", text);
+          else if (p.said) set(u, short && !(required === 1 && wordKey(text!).length <= LIGHT + 1) ? "unsure" : "wrong", text);
+          else set(u, short && required === 1 ? "unsure" : "missed");
+        }
+      }
+    }
+    k = to;
+  }
+  return { words: results, extras };
 }
 
 /** موضع القارئ أثناء التسميع: آخر كلمة وصل إليها */
 export function reachedWord(results: WordResult[]): number {
-  for (let i = results.length - 1; i >= 0; i--) if (results[i].status === "ok" || results[i].status === "close") return i;
+  for (let i = results.length - 1; i >= 0; i--) if (results[i].status === "ok") return i;
   return -1;
 }

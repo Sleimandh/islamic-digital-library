@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const STEPS = [
   { title: "استمع وتابع", text: "شغّل المتن فتُضيء كل كلمة حين ينطقها القارئ، واضغط على أي كلمة لتسمعها." },
   { title: "كرّر وأخفِ", text: "كرّر البيت أو المقطع حتى يثبت، ثم أخفِ الكلمات واختبر نفسك." },
-  { title: "سمّع حفظك", text: "اقرأ من حفظك، فتظهر لك الكلمات التي أسقطتها أو بدّلتها." },
+  { title: "سمّع حفظك", text: "اقرأ من حفظك، فتظهر لك الكلمات التي أسقطتها أو بدّلتها، وتعيد نطق ما لم يُسمع جيداً." },
 ];
 
 export default function MutunPage() {
@@ -23,12 +23,12 @@ export default function MutunPage() {
       <PageHeader title={MUTUN_NAME} subtitle={MUTUN_DESCRIPTION} breadcrumbs={[{ href: MUTUN_PATH, label: MUTUN_NAME }]} />
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <h2 className="mb-6 font-display text-3xl font-bold text-brand-900">اختر متناً</h2>
-        <ul className="grid gap-4 sm:gap-6 md:grid-cols-2">
+        <ul className="grid gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
           {MUTUN.map((m) => (
             <li key={m.slug} data-reveal>
               <Link href={matnUrl(m.slug)} className="group flex h-full flex-col rounded-3xl border border-gold-200 bg-white p-6 transition duration-300 ease-out hover:-translate-y-1 hover:border-gold-400 hover:shadow-xl active:scale-[0.99] sm:p-8">
                 <span className="text-sm font-semibold text-gold-700">{m.subject}</span>
-                <span className="mt-1 font-display text-3xl font-bold text-brand-900 sm:text-4xl">{m.title}</span>
+                <span className="mt-1 font-display text-3xl font-bold leading-snug text-brand-900">{m.title}</span>
                 <span className="mt-1 text-muted">{m.author}</span>
                 <span className="mt-4 leading-8 text-ink/85">{m.description}</span>
                 <span className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">

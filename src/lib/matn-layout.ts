@@ -1,12 +1,14 @@
 import type { MatnText } from "@/lib/mutun";
 
 export type FlatWord = { i: number; text: string; start: number; end: number; line: number; quran: boolean };
-export type FlatLine = { i: number; section: number; /** رقم البيت أو الفقرة في المتن كله، من 1 */ number: number; parts: FlatWord[][]; first: number; last: number; start: number; end: number };
+export type FlatLine = { i: number; section: number; /** رقم البيت أو الفقرة في المتن كله من 1، أو 0 لنثر في صدر منظومة */ number: number; parts: FlatWord[][]; first: number; last: number; start: number; end: number };
 export type FlatSection = { i: number; title: string; lines: FlatLine[] };
 export type MatnLayout = { sections: FlatSection[]; lines: FlatLine[]; words: FlatWord[] };
 
 /** يرقّم الكلمات والأبيات تسلسلياً، ويحسب مدى كل بيت في التسجيل. */
 export function layoutMatn(text: MatnText): MatnLayout {
+  const poem = text.sections.some((s) => s.lines.some((parts) => parts.length > 1));
+  let count = 0;
   const words: FlatWord[] = [];
   const lines: FlatLine[] = [];
   const sections = text.sections.map((s, si): FlatSection => ({
@@ -26,7 +28,7 @@ export function layoutMatn(text: MatnText): MatnLayout {
         return word;
       }));
       const last = words.length - 1;
-      const item: FlatLine = { i: line, section: si, number: line + 1, parts: flat, first, last, start: words[first].start, end: words[last].end };
+      const item: FlatLine = { i: line, section: si, number: poem && parts.length === 1 ? 0 : ++count, parts: flat, first, last, start: words[first].start, end: words[last].end };
       lines.push(item);
       return item;
     }),
