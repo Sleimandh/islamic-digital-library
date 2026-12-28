@@ -3,6 +3,7 @@ import { AuthorCard } from "@/components/AuthorCard";
 import { BookGrid } from "@/components/BookCard";
 import { CategoryGrid } from "@/components/CategoryGrid";
 import { LearningFeature } from "@/components/LearningFeature";
+import { MutunFeature } from "@/components/MutunFeature";
 import { GoldDust, Ornament } from "@/components/Ornament";
 import { SearchBar } from "@/components/SearchBar";
 import { EmptyState, SectionHeading } from "@/components/ui";
@@ -51,31 +52,30 @@ export default async function HomePage() {
         <Ornament className="-right-40 -top-40 h-[30rem] w-[30rem] opacity-20 sm:-right-32 sm:h-[38rem] sm:w-[38rem]" />
         <Ornament reverse className="-bottom-56 -left-48 h-[28rem] w-[28rem] opacity-15 sm:h-[36rem] sm:w-[36rem]" />
         <GoldDust />
-        <div className={`rise-in relative mx-auto max-w-5xl px-4 pt-16 text-center sm:px-6 sm:pt-24 ${learning ? "pb-36 sm:pb-44" : "pb-20"}`}>
-          <p className="mb-4 font-display text-lg text-gold-300">بسم الله الرحمن الرحيم</p>
+        <div className="rise-in relative mx-auto max-w-5xl px-4 pb-32 pt-8 text-center sm:px-6 sm:pb-40 sm:pt-16">
+          <p className="mb-2 font-display text-lg text-gold-300 sm:mb-4">بسم الله الرحمن الرحيم</p>
           <h1 className="font-display text-5xl font-bold leading-tight sm:text-7xl">{SITE_NAME}</h1>
           <p className="mt-3 font-display text-xl text-gold-300">مكتبة إسلامية رقمية</p>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-brand-100/90">
+          <p className="mx-auto mt-3 max-w-2xl sm:mt-5 text-lg leading-8 text-brand-100/90">
             كنوز التراث الإسلامي بين يديك: آلاف الكتب في العلوم الشرعية والعربية، متاحة للقراءة والتحميل مجاناً بصيغة PDF.
           </p>
-          <div className="mx-auto mt-10 max-w-3xl">
+          <div className="mx-auto mt-6 max-w-3xl sm:mt-9">
             <SearchBar />
           </div>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-sm text-gold-200">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm sm:mt-7 sm:gap-x-10 text-gold-200">
             <span><strong className="font-display text-2xl text-white">{formatNumber(stats.books)}</strong> كتاب</span>
             <span><strong className="font-display text-2xl text-white">{formatNumber(stats.authors)}</strong> مؤلف</span>
             <span><strong className="font-display text-2xl text-white">{formatNumber(categories.length)}</strong> تصنيفاً</span>
-            <span>تحميل مجاني بلا تسجيل</span>
+            <span className="hidden sm:inline">تحميل مجاني بلا تسجيل</span>
           </div>
         </div>
         <div className="relative h-3 bg-gradient-to-l from-gold-600 via-gold-400 to-gold-600 opacity-70" />
       </section>
 
-      {learning && (
-        <div className="relative z-10 mx-auto -mt-28 max-w-7xl px-3 sm:-mt-32 sm:px-6">
-          <LearningFeature category={learning} sections={learningSections} counts={counts} />
-        </div>
-      )}
+      <div className="relative z-10 mx-auto -mt-28 max-w-7xl space-y-8 px-3 sm:-mt-32 sm:space-y-12 sm:px-6">
+        <MutunFeature />
+        {learning && <LearningFeature category={learning} sections={learningSections} counts={counts} />}
+      </div>
 
       <div className="mx-auto max-w-7xl space-y-20 px-4 py-16 sm:px-6">
         {/* تعريف */}

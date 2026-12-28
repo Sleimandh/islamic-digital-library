@@ -33,3 +33,9 @@ export const LogoutIcon = (p: P) => (<svg {...base(p)}><path d="M9 21H5a2 2 0 0 
 export const QuizIcon = (p: P) => (<svg {...base(p)}><path d="M9 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3" /><rect x="9" y="2.5" width="6" height="3.5" rx="1" /><path d="m8.5 13.5 2.4 2.4 4.6-5" /></svg>);
 export const CardsIcon = (p: P) => (<svg {...base(p)}><rect x="3" y="7" width="13" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3" /><path d="M7 12h5M7 16h3" /></svg>);
 export const CheckIcon = (p: P) => (<svg {...base(p)}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>);
+export const PauseIcon = (p: P) => (<svg {...base(p)} fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>);
+export const MicIcon = (p: P) => (<svg {...base(p)}><rect x="9" y="2.5" width="6" height="12" rx="3" /><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22M8.5 22h7" /></svg>);
+export const StopIcon = (p: P) => (<svg {...base(p)} fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>);
+export const RepeatIcon = (p: P) => (<svg {...base(p)}><path d="m17 2 4 4-4 4" /><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4" /><path d="M21 13v2a3 3 0 0 1-3 3H3" /></svg>);
+export const EyeIcon = (p: P) => (<svg {...base(p)}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>);
+export const EyeOffIcon = (p: P) => (<svg {...base(p)}><path d="M4.5 7.5C2.9 9.4 2 12 2 12s3.6 7 10 7c1.9 0 3.5-.6 4.9-1.5M9.5 5.3A9 9 0 0 1 12 5c6.4 0 10 7 10 7s-.9 1.8-2.6 3.6M3 3l18 18" /></svg>);
