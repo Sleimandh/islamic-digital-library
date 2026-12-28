@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ChevronLeft, HeadphonesIcon, MicIcon } from "@/components/icons";
-import { matnUrl, MUTUN, MUTUN_DESCRIPTION, MUTUN_NAME, MUTUN_PATH } from "@/lib/mutun";
+import { formatNumber } from "@/lib/arabic";
+import { FEATURED_MUTUN, matnUrl, MUTUN, MUTUN_DESCRIPTION, MUTUN_NAME, MUTUN_PATH } from "@/lib/mutun";
 
 // مطلع تحفة الأطفال
 const DEMO = [
@@ -42,7 +43,7 @@ export function MutunFeature({ id = "mutun-title" }: { id?: string }) {
       </div>
 
       <ul className="mt-8 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
-        {MUTUN.map((m) => (
+        {FEATURED_MUTUN.map((m) => (
           <li key={m.slug}>
             <Link href={matnUrl(m.slug)} className="flex h-full flex-col justify-center rounded-2xl border border-gold-600/40 bg-paper/80 px-3 py-4 text-center transition duration-300 ease-out hover:-translate-y-1 hover:bg-white hover:shadow-lg active:scale-[0.98]">
               <span className="font-display text-lg font-bold leading-snug text-brand-900 sm:text-xl">{m.title}</span>
@@ -51,6 +52,11 @@ export function MutunFeature({ id = "mutun-title" }: { id?: string }) {
           </li>
         ))}
       </ul>
+      <p className="mt-6 text-center">
+        <Link href={MUTUN_PATH} className="inline-flex items-center gap-2 rounded-full border border-brand-800/40 px-6 py-3 font-bold text-brand-900 transition duration-300 ease-out hover:bg-white/70 active:scale-[0.97]">
+          كل المتون ({formatNumber(MUTUN.length)}) <ChevronLeft width={18} height={18} strokeWidth={2.4} />
+        </Link>
+      </p>
     </section>
   );
 }

@@ -2,6 +2,7 @@
 
 لإضافة متن جديد:
   1. اكتب نصه في content/mutun/<slug>.txt: «# عنوان المقطع»، ثم كل بيت في سطر «الصدر | العجز» أو كل فقرة في سطر.
+     السطر الذي لم يقرأه القارئ في التسجيل يبدأ بـ «~»، فيبقى في النص بلا توقيت.
   2. شغّل: python scripts/mutun-timing.py <slug> <file.mp3> <model-dir>
   3. راجع الكلمات التي يطبعها (أغلبها خطأ في النص أو كلمة لم ينطقها القارئ).
   4. أضف المتن إلى MUTUN في src/lib/mutun.ts وإلى TEXTS في src/lib/mutun-text.ts.
@@ -39,7 +40,8 @@ def read_text(path: Path) -> list[dict]:
         if line.startswith("#"):
             sections.append({"title": line[1:].strip(), "lines": []})
         elif line:
-            sections[-1]["lines"].append([part.split() for part in line.split("|")])
+            unread = line.startswith("~")
+            sections[-1]["lines"].append({"unread": unread, "parts": [part.split() for part in line.lstrip("~").split("|")]})
     return sections
 
 
@@ -144,8 +146,10 @@ def align(sections: list[dict], scores: np.ndarray, tokens: list[str]) -> list[d
         spell("".join(letters(w) for w in section["title"].split()), None)
         ends += skipped  # قد لا يقرأ القارئ العنوان
         for line in section["lines"]:
+            if line["unread"]:
+                continue
             garbage()
-            for part in line:
+            for part in line["parts"]:
                 for w in part:
                     if letters(w):
                         words.append({"text": w})
@@ -200,7 +204,7 @@ def main() -> None:
         lines = []
         for line in section["lines"]:
             parts = []
-            for part in line:
+            for part in line["parts"]:
                 out: list[list] = []
                 lead = ""
                 for w in part:
@@ -209,6 +213,10 @@ def main() -> None:
                             out[-1][0] += f" {w}"
                         else:
                             lead += f"{w} "
+                        continue
+                    if line["unread"]:  # يبدأ وينتهي عند أول السطر التالي، فلا يُضاء
+                        out.append([lead + w, -1, -1])
+                        lead = ""
                         continue
                     t = next(timed)
                     last = round(max(last, t["start"] - 0.04), 2)
@@ -219,6 +227,11 @@ def main() -> None:
                 parts.append(out)
             lines.append(parts)
         result.append({"title": section["title"], "lines": lines})
+    following = round(last + 0.5, 2)
+    for word in reversed([w for s in result for line in s["lines"] for part in line for w in part]):
+        if word[1] < 0:
+            word[1:] = [following, following]
+        following = word[1]
     target = root / "src/data/mutun" / f"{slug}.json"
     target.write_text(json.dumps({"sections": result}, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
     print(f"{slug}: {len(words)} كلمة")
