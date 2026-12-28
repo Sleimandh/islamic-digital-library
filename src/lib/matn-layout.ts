@@ -49,3 +49,17 @@ export function wordAt(words: FlatWord[], t: number): number {
   }
   return found;
 }
+
+/** نهايات ما يُكشف دفعة واحدة لمن نسي: السطر كله، والفقرة الطويلة جملاً حتى لا ينكشف منها أكثر مما يحتاج */
+export function revealEnds(line: FlatLine): number[] {
+  const words = line.parts.flat();
+  if (words.length <= 20) return [line.last];
+  const ends: number[] = [];
+  let size = 0;
+  for (const w of words) {
+    size++;
+    const left = line.last - w.i;
+    if (left >= 5 && (size >= 14 || (size >= 6 && /[،؛:.؟!]/.test(w.text)))) { ends.push(w.i); size = 0; }
+  }
+  return [...ends, line.last];
+}

@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { MatnLines } from "@/components/mutun/MatnLines";
-import { MicIcon, PlayIcon, RepeatIcon, StopIcon } from "@/components/icons";
+import { EyeIcon, MicIcon, PlayIcon, RepeatIcon, StopIcon } from "@/components/icons";
 import { formatNumber, toArabicDigits } from "@/lib/arabic";
-import type { FlatWord, MatnLayout } from "@/lib/matn-layout";
+import { revealEnds, type FlatWord, type MatnLayout } from "@/lib/matn-layout";
 import type { useMatnAudio } from "@/lib/matn-player";
 import type { Matn } from "@/lib/mutun";
 import { compareRecitation, reachedWord, type HeardPhrase, type WordResult } from "@/lib/recitation";
@@ -63,6 +63,8 @@ export function MatnRecite({ matn, layout, audio, section, onSection }: {
   const [accepted, setAccepted] = useState<ReadonlySet<number>>(new Set());
   const [selected, setSelected] = useState<number | null>(null);
   const [showText, setShowText] = useState(false);
+  /** ما كشفه القارئ حين نسي، بآخر كلمة في كل جزء؛ والقيمة: أهو مكشوف الآن أم أعاد إخفاءه */
+  const [revealed, setRevealed] = useState<ReadonlyMap<number, boolean>>(new Map());
   const [retry, setRetry] = useState<Spot | null>(null);
   const [again, setAgain] = useState<HeardPhrase[]>([]);
   const [note, setNote] = useState<{ spot: Spot; cleared: number; left: number } | null>(null);
@@ -101,6 +103,7 @@ export function MatnRecite({ matn, layout, audio, section, onSection }: {
 
   const start = () => {
     audio.pause();
+    setRevealed(new Map());
     setHeard([]);
     pending.current.phrases = [];
     pending.current.mode = "all";
@@ -124,6 +127,23 @@ export function MatnRecite({ matn, layout, audio, section, onSection }: {
     setSelected(null);
     setPhase("setup");
   };
+
+  // من نسي تتمة البيت يكشفه بالضغط عليه، والتسميع مستمر
+  const ends = useMemo(() => chosen.flatMap(revealEnds), [chosen]);
+  const partOf = (i: number) => ends.find((end) => end >= i);
+  const canReveal = listening && !showText;
+  const toggleReveal = (i: number) => {
+    const end = partOf(i);
+    if (end === undefined || end <= first + reached) return;
+    setRevealed(new Map(revealed).set(end, !revealed.get(end)));
+  };
+  const revealNext = () => {
+    const end = ends.find((e) => e > first + reached && !revealed.get(e));
+    if (end === undefined) return;
+    setRevealed(new Map(revealed).set(end, true));
+    keepVisible(Math.max(first + reached + 1, (ends[ends.indexOf(end) - 1] ?? first - 1) + 1));
+  };
+  const revealedLines = new Set([...revealed.keys()].map((end) => words[end].line));
 
   // إعادة موضع واحد: ما سُمع فيها صحيحاً يصحّح ما قبله، ولا تزيد القارئ أخطاء
   const startRetry = (spot: Spot) => {
@@ -154,8 +174,7 @@ export function MatnRecite({ matn, layout, audio, section, onSection }: {
   // أبقِ موضع القارئ ظاهراً وهو يسمّع
   useEffect(() => {
     if (!listening || reached < 0) return;
-    const box = document.querySelector(`[data-r="${first + reached}"]`)?.getBoundingClientRect();
-    if (box && (box.top < 110 || box.bottom > innerHeight - 200)) window.scrollTo({ top: scrollY + box.top - innerHeight * 0.35, behavior: "smooth" });
+    keepVisible(first + reached);
   }, [first, listening, reached]);
 
   const status = (i: number): WordResult => {
@@ -182,8 +201,8 @@ export function MatnRecite({ matn, layout, audio, section, onSection }: {
     const s = done ? status(w.i).status : "rest";
     // آخر ما نُطق قد يتغيّر ظن المتصفح فيه، فلا يُحكم عليه بخطأ بعد
     const settled = s === "ok" || w.i - first < reached - 2;
-    const look = done ? LOOK[settled ? s : "rest"] : showText ? "" : "mw-veiled";
-    return <span key={w.i}><span data-r={w.i} className={`mw !cursor-default ${look}`}>{w.text}</span>{" "}</span>;
+    const look = done ? LOOK[settled ? s : "rest"] : showText || (listening && revealed.get(partOf(w.i)!)) ? "" : "mw-veiled";
+    return <span key={w.i}><span data-r={w.i} className={`mw ${canReveal && !done ? "" : "!cursor-default"} ${look}`}>{w.text}</span>{" "}</span>;
   };
 
   if (!supported) {
@@ -245,7 +264,7 @@ export function MatnRecite({ matn, layout, audio, section, onSection }: {
             <MicIcon width={24} height={24} /> ابدأ التسميع
           </button>
           <p className="mt-4 text-sm leading-7 text-muted">
-            تظهر الكلمات كلما نطقتها. الأحمر موضع خطأ أو سقط، والذهبي كلمة لم نتيقّن منها لأن السماع الآلي قد يخطئ، ويمكنك أن تعيد نطق أي موضع فيُصحَّح.
+            تظهر الكلمات كلما نطقتها، وإن نسيت فاضغط على {poem ? "البيت لتكشفه" : "الموضع لينكشف"}. الأحمر موضع خطأ أو سقط، والذهبي كلمة لم نتيقّن منها لأن السماع الآلي قد يخطئ، ويمكنك أن تعيد نطق أي موضع فيُصحَّح.
             التصحيح للكلمات لا للتشكيل ومخارج الحروف، ولا يغني عن التسميع على شيخ.
             يحوّل متصفحك صوتك إلى كلمات عبر خدمته (Google أو Apple)، ولا يحفظ موقعنا صوتك.
           </p>
@@ -254,20 +273,33 @@ export function MatnRecite({ matn, layout, audio, section, onSection }: {
 
       {speech.error && <p role="alert" className="mx-auto mb-6 max-w-3xl rounded-2xl border border-red-300 bg-red-50 px-5 py-4 leading-8 text-red-900">{ERRORS[speech.error]}</p>}
 
-      {finished && <Summary results={checked.words.map((_, k) => status(first + k))} extras={checked.extras} poem={poem} total={expected.length} spots={spots.length} onFix={spots.length && !retry ? () => startRetry(spots[0]) : undefined} onAgain={start} onReset={reset} />}
+      {finished && <Summary results={checked.words.map((_, k) => status(first + k))} extras={checked.extras} poem={poem} revealed={revealedLines.size} total={expected.length} spots={spots.length} onFix={spots.length && !retry ? () => startRetry(spots[0]) : undefined} onAgain={start} onReset={reset} />}
+
+      {canReveal && <p className="mb-3 text-center text-sm leading-7 text-muted">نسيت التتمة؟ اضغط على {poem ? "البيت" : "موضعها"} {poem ? "لتكشفه، ثم اضغط مرة أخرى لتخفيه" : "لينكشف، ثم اضغط مرة أخرى ليختفي"}.</p>}
 
       <div className="matn rounded-3xl border border-gold-200 bg-white px-1 py-5 font-display text-2xl sm:px-5 sm:py-8 sm:text-3xl">
-        <MatnLines lines={chosen} poem={poem} renderWord={renderWord} />
+        <MatnLines
+          lines={chosen}
+          poem={poem}
+          renderWord={renderWord}
+          onPress={canReveal ? toggleReveal : undefined}
+          note={(l) => finished && revealedLines.has(l.i) ? "كشفته أثناء التسميع" : undefined}
+        />
       </div>
 
       {listening && (
         <div className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4">
-          <div className="learning-panel mx-auto flex max-w-3xl items-center gap-4 rounded-3xl px-5 py-4 text-white">
+          <div className="learning-panel mx-auto flex max-w-3xl items-center gap-3 rounded-3xl px-4 py-4 text-white sm:gap-4 sm:px-5">
             <span className="mic-pulse relative isolate flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-700"><MicIcon width={24} height={24} /></span>
             <p aria-live="polite" className="min-w-0 flex-1">
               <span className="block text-xs text-gold-200">{heard.length ? "سمعنا" : "نسمعك الآن"}</span>
-              <span className="block truncate font-display text-lg" dir="rtl">{heard.length ? lastWords(heard) : "ابدأ من أول المقطع"}</span>
+              <span className="block truncate font-display text-lg" dir="rtl">{heard.length ? lastWords(heard, 3) : "تفضّل، ابدأ"}</span>
             </p>
+            {canReveal && (
+              <button type="button" onClick={revealNext} aria-label={poem ? "نسيت، اكشف البيت" : "نسيت، اكشف التتمة"} title={poem ? "اكشف البيت" : "اكشف التتمة"} className="-me-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold-400/60 text-gold-200 transition hover:bg-white/10 active:scale-95">
+                <EyeIcon width={22} height={22} />
+              </button>
+            )}
             <button type="button" onClick={finish} className="flex h-12 shrink-0 items-center gap-2 rounded-full bg-gold-400 px-5 font-bold text-brand-950 transition hover:bg-gold-200 active:scale-95">
               <StopIcon width={20} height={20} /> أنهيت
             </button>
@@ -348,12 +380,19 @@ export function MatnRecite({ matn, layout, audio, section, onSection }: {
   );
 }
 
-const lastWords = (phrases: HeardPhrase[]) => phrases.slice(-6).map((p) => p.text).join(" ").split(/\s+/).slice(-6).join(" ");
+/** يمرّر الصفحة إلى الكلمة إن خرجت عن الشاشة أو غطّاها شريط التسميع */
+function keepVisible(word: number) {
+  const box = document.querySelector(`[data-r="${word}"]`)?.getBoundingClientRect();
+  if (box && (box.top < 110 || box.bottom > innerHeight - 200)) window.scrollTo({ top: scrollY + box.top - innerHeight * 0.35, behavior: "smooth" });
+}
 
-function Summary({ results, extras, poem, total, spots, onFix, onAgain, onReset }: {
+const lastWords = (phrases: HeardPhrase[], count = 6) => phrases.slice(-6).map((p) => p.text).join(" ").split(/\s+/).slice(-count).join(" ");
+
+function Summary({ results, extras, poem, revealed, total, spots, onFix, onAgain, onReset }: {
   results: WordResult[];
   extras: { after: number; text: string }[];
   poem: boolean;
+  revealed: number;
   total: number;
   spots: number;
   onFix?: () => void;
@@ -392,7 +431,7 @@ function Summary({ results, extras, poem, total, spots, onFix, onAgain, onReset 
     <div role="status" className="learning-panel pop-in mx-auto mb-8 max-w-3xl rounded-3xl p-6 text-white sm:p-8">
       <p className="text-center font-display text-6xl font-bold text-gold-200">{formatNumber(score)}٪</p>
       <p className="mt-2 text-center text-lg">
-        {unclear ? "لم يكن الصوت واضحاً في مواضع كثيرة. اقترب من الميكروفون وتمهّل ثم أعدها" : wrong + missed === 0 ? (unsure ? "لم نجد خطأً مؤكداً، وبقيت كلمات لم نتيقّن منها" : rest ? "ما سمّعته صحيح، بارك الله فيك" : "حفظ متقن، بارك الله فيك") : "اضغط على الكلمة الحمراء لتعرف الخطأ وتسمع صوابه"}
+        {unclear ? "لم يكن الصوت واضحاً في مواضع كثيرة. اقترب من الميكروفون وتمهّل ثم أعدها" : wrong + missed === 0 ? (unsure ? "لم نجد خطأً مؤكداً، وبقيت كلمات لم نتيقّن منها" : rest || revealed ? "ما سمّعته صحيح، بارك الله فيك" : "حفظ متقن، بارك الله فيك") : "اضغط على الكلمة الحمراء لتعرف الخطأ وتسمع صوابه"}
       </p>
       <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
         {stat(judged - wrong - missed, "صحيحة", "text-white")}
@@ -402,6 +441,7 @@ function Summary({ results, extras, poem, total, spots, onFix, onAgain, onReset 
       <div className="mt-4 space-y-1 text-center text-sm leading-7 text-brand-100">
         {wrong + missed > 0 && <p>الأحمر: {[wrong && `${formatNumber(wrong)} مبدّلة`, missed && `${formatNumber(missed)} ساقطة`].filter(Boolean).join("، ")}.</p>}
         {unsure > 0 && <p>الذهبي المنقّط قد يكون من خطأ السماع الآلي، فلم نحسبه عليك.</p>}
+        {revealed > 0 && <p>{poem ? "أبيات" : "فقرات"} استعنت بكشفها: {formatNumber(revealed)}، وهي معلّمة في النص لتراجعها.</p>}
         {added.length > 0 && <p>كلمات زائدة: {added.slice(0, 8).map((e) => `«${e.text}»`).join("، ")}{added.length > 8 ? "…" : ""}</p>}
         {rest > 0 && <p>توقفت قبل نهاية {poem ? "الأبيات المختارة" : "المقطع المختار"}، فلم نحتسب ما بعد موضعك.</p>}
       </div>
